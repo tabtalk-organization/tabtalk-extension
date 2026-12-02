@@ -1,0 +1,14 @@
+{
+  "name": {
+    "message": "Tabtalk: Trench with Your Squad"
+  },
+  "description": {
+    "message": "Watch charts with friends in the trenches: see what your squad is viewing, chat end-to-end encrypted, drop signals and danmaku."
+  },
+  "open": {
+    "message": "Open Tabtalk"
+  },
+  "captureCommand": {
+    "message": "Screenshot this page"
+  }
+}

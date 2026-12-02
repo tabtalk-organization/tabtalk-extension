@@ -1,0 +1,46 @@
+import { errorMessage, message as uiMessage } from '@tabtalk/i18n';
+import { requestSitesAccess, revokeAllSitesKeepingHosts, revokeSiteAccess } from '../../../runtime/browser/permissions';
+import { emptyFavorites, readFavorites, readSiteInteractions, siteInteraction, withSiteInteraction, type Favorites, type SiteInteraction } from '../../../domain/annotations/interaction';
+import type { PanelState } from '../app/use-panel-state';
+import type { PanelActions } from '../app/panel-actions';
+
+export function createLivePageActions(state: PanelState, getActions: () => PanelActions): Pick<PanelActions, 'setSite' | 'setFavorites' | 'toggle' | 'removeSite'> {
+  const { view: { setNotice, live }, preferences } = state;
+
+  /** Page interaction for one site, kept per account on this device. A site without an entry is on with every feature. */
+  function setSite(host: string, patch: Partial<SiteInteraction>) {
+    return preferences.update('siteInteraction', old => {
+      const sites = readSiteInteractions(old) ?? {};
+      return withSiteInteraction(sites, host, { ...siteInteraction(sites, host), ...patch });
+    }) ?? Promise.resolve();
+  }
+
+  function setFavorites(update: (old: Favorites) => Favorites) {
+    return preferences.update('favorites', old => update(readFavorites(old) ?? emptyFavorites)) ?? Promise.resolve();
+  }
+
+  /** Share viewing: on for every page until pressed again. Chrome is asked by the caller, in the click. */
+  function toggle(feature: 'share', on: boolean) {
+    return live.command('toggle', { [feature]: on }).then(() => {}, error => setNotice(errorMessage(error)));
+  }
+
+  /** Remove site reports confirmed removal. Undo requests the site again; Chrome decides whether confirmation is shown. */
+  async function removeSite(host: string | 'all') {
+    const { siteName } = getActions();
+    const current = preferences.current;
+    try {
+      const removed = await (host === 'all' ? revokeAllSitesKeepingHosts(undefined, current) : revokeSiteAccess(`https://${host}/`, current));
+      if (!current()) return;
+      if (!removed) { setNotice(uiMessage('common.error')); return; }
+      if (host === 'all') { setNotice(uiMessage('extension.sites.removedAll')); return; }
+      setNotice(uiMessage('extension.sites.removed', { name: siteName(host) }), () => {
+        if (!current()) return;
+        void requestSitesAccess([host]).then(allowed => {
+          if (!allowed && current()) setNotice(uiMessage('extension.sites.denied'));
+        }, error => { if (current()) setNotice(errorMessage(error)); });
+      });
+    } catch (error) { if (current()) setNotice(errorMessage(error)); }
+  }
+
+  return { setSite, setFavorites, toggle, removeSite };
+}

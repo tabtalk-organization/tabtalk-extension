@@ -1,0 +1,160 @@
+/* danmaku: one token's public messages in the chat area, Hot, the people in it and team invites. */
+
+/* Overlapping faces; teammates ringed. */
+.faces { display:inline-flex; align-items:center; flex:none; }
+.faces > span { display:inline-flex; margin-left:-6px; border-radius:50%; box-shadow:0 0 0 2px var(--ui-canvas); }
+.faces > span:first-child { margin-left:0; }
+.faces > span[data-mate] { box-shadow:0 0 0 2px var(--ui-canvas), 0 0 0 3px var(--ui-ink-accent); }
+.faces [data-presence] { display:none; }
+.faces b { margin-left:6px; color:var(--ui-text-primary); font-size:var(--ui-type-footnote); font-weight:600; font-variant-numeric:tabular-nums; }
+.faces:not(:has(span)) b { margin-left:0; }
+
+/* Messages: dense rows, not chat bubbles. */
+.list { flex:1; min-height:0; overflow-y:auto; display:flex; flex-direction:column; padding:6px 10px 6px; scrollbar-width:thin; }
+.list > :first-child { margin-top:auto; }
+.row { position:relative; display:grid; grid-template-columns:28px minmax(0, 1fr) auto; align-items:start; column-gap:10px; padding:7px 8px; border-radius:var(--ui-radius-m); corner-shape:var(--ui-corner-shape); transition:background-color .16s ease; }
+.row + .row { margin-top:2px; }
+.messageBody { min-width:0; }
+/* Name, tip and time on one quiet line; the text under it carries the weight. */
+.messageHead { display:flex; align-items:center; gap:6px; height:18px; margin-bottom:3px; }
+.messageHead > b { min-width:0; overflow:hidden; color:var(--ui-text-secondary); font-size:var(--ui-type-footnote); line-height:18px; font-weight:500; text-overflow:ellipsis; white-space:nowrap; }
+.tipNote { display:flex; align-items:center; gap:4px; height:18px; margin-top:4px; color:var(--ui-text-secondary); font-size:var(--ui-type-footnote); line-height:18px; }
+.tipCoin { display:inline-flex; margin-right:1px; color:var(--ui-ink-accent); }
+.tipCoin svg { width:13px; height:13px; stroke-width:2; }
+.tipNote b { color:var(--ui-ink-accent); font-weight:600; font-variant-numeric:tabular-nums; }
+.tipNote b small { font-size:inherit; font-weight:500; }
+.row[data-mate] .messageHead > b { color:var(--ui-ink-accent); font-weight:600; }
+.row:hover, .row:focus-within, .row:has([aria-expanded=true]) { background:var(--ui-control-hover); }
+.row > button:first-child { display:inline-flex; padding:0; border:0; border-radius:50%; background:transparent; cursor:pointer; }
+.row > button:first-child[data-mate] { box-shadow:0 0 0 1.5px var(--ui-canvas), 0 0 0 2.5px var(--ui-ink-accent); }
+.row > button:first-child [data-presence] { display:none; }
+.row p { margin:0; color:var(--ui-text-primary); font-size:var(--ui-type-callout); line-height:20px; overflow-wrap:anywhere; }
+.row[data-self] { background:var(--ui-accent-soft); }
+/* Secondary grey falls below 4.5:1 on the accent tint, so your own name reads in primary text. */
+.row[data-self] .messageHead > b { color:var(--ui-text-primary); }
+/* The line a chat quote opened settles back after its highlight. */
+.row time { flex:none; color:var(--ui-text-secondary); font-size:var(--ui-type-caption); line-height:18px; white-space:nowrap; font-variant-numeric:tabular-nums; }
+.menu { position:absolute; top:0; right:2px; opacity:0; transition:opacity .12s ease; }
+.row:hover .menu, .row:focus-within .menu, .menu:has([aria-expanded=true]) { opacity:1; }
+/* like: the line's last column, at the foot of the text so the hover ⋯ above never covers it. Always shown; the count joins once anyone likes. */
+.like { display:inline-flex; align-self:end; align-items:center; gap:4px; height:24px; min-width:24px; margin:0 -4px -2px 0; padding:0 6px; border:0; border-radius:var(--ui-radius-pill); background:transparent; color:var(--ui-text-secondary); font:inherit; font-size:var(--ui-type-footnote); font-weight:500; line-height:1; font-variant-numeric:tabular-nums; cursor:pointer; transition:color .16s ease, background-color .16s ease; }
+.likeIcon { position:relative; display:inline-flex; }
+.likeBurst { position:absolute; left:50%; top:50%; width:0; height:0; pointer-events:none; }
+.likeBurst > i { position:absolute; left:-1.5px; top:-1.5px; width:3px; height:3px; border-radius:50%; background:currentColor; }
+button.like:hover { background:var(--ui-control-surface); color:var(--ui-text-primary); }
+.like[aria-pressed=true], button.like[aria-pressed=true]:hover { color:var(--ui-ink-accent); }
+span.like { cursor:default; }
+.folded { display:inline-flex; align-items:center; gap:8px; color:var(--ui-text-secondary); }
+.more { align-self:center; height:24px; margin:4px 0; padding:0 10px; border:0; border-radius:var(--ui-radius-pill); background:transparent; color:var(--ui-text-secondary); font:inherit; font-size:var(--ui-type-footnote); }
+.empty { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px; flex:1; color:var(--ui-text-secondary); font-size:var(--ui-type-callout); }
+.empty svg { width:24px; height:24px; stroke-width:1.4; }
+
+/* Hot */
+/* Rows trade places with the reorder spring; an opaque row background keeps crossing rows readable. */
+/* Hot's chains: pills in one row that scrolls sideways and fades at the right edge; it stays on top while the ranking scrolls. */
+.chains { position:sticky; top:-8px; z-index:2; display:flex; gap:6px; margin:-8px -16px -6px; padding:8px 16px 4px; overflow-x:auto; scrollbar-width:none; background:var(--ui-canvas); mask-image:linear-gradient(to right, #000 calc(100% - 28px), transparent); }
+.chains::-webkit-scrollbar { display:none; }
+.chains > button { display:inline-flex; align-items:center; gap:6px; flex:none; height:30px; padding:0 12px 0 8px; border:0; border-radius:var(--ui-radius-pill); background:var(--ui-control-surface); color:var(--ui-text-primary); font:inherit; font-size:var(--ui-type-footnote); font-weight:500; line-height:16px; white-space:nowrap; cursor:pointer; transition:background-color .18s var(--ui-ease-feedback), color .18s var(--ui-ease-feedback); }
+.chains > button:hover:not([aria-selected=true]) { background:var(--ui-control-hover); }
+.chains > button[aria-selected=true] { background:var(--ui-solid); color:var(--ui-on-solid); }
+.chains > button:focus-visible { outline:none; box-shadow:var(--ui-focus-ring); }
+.chains > button > svg:first-child { color:inherit; }
+.board { position:relative; display:flex; flex-direction:column; flex:1 1 auto; gap:var(--ui-space-1); }
+/* The ranking is one grouped card like every other list; the empty and loading states stand alone on the page. */
+.board:has(> .hot) { flex:0 0 auto; gap:0; padding:4px; border-radius:var(--ui-radius-l); corner-shape:var(--ui-corner-shape); background:var(--ui-control-surface); }
+.board > .hot { border-radius:var(--ui-radius-m); corner-shape:var(--ui-corner-shape); background:transparent; }
+.climbed { position:absolute; inset:0; border-radius:inherit; background:var(--ui-control-hover); pointer-events:none; animation:climbed .9s var(--ui-ease-feedback) both; }
+@keyframes climbed { 0% { opacity:0; } 25% { opacity:1; } 100% { opacity:0; } }
+.hot { position:relative; display:grid; grid-template-columns:18px 32px minmax(0, 1fr) auto 56px; align-items:center; gap:10px; width:100%; min-height:58px; padding:0 6px; border:0; background:transparent; color:var(--ui-text-primary); font:inherit; text-align:left; cursor:pointer; }
+.hot:last-child { border-bottom:0; }
+.hot:hover { border-radius:var(--ui-radius-m); corner-shape:var(--ui-corner-shape); background:var(--ui-control-hover); }
+.hot > :nth-child(3) { --token-size:32px; }
+.hotOpen { position:absolute; inset:0; z-index:1; padding:0; border:0; border-radius:var(--ui-radius-m); corner-shape:var(--ui-corner-shape); background:transparent; cursor:pointer; }
+.hotOpen:focus-visible { outline:none; box-shadow:var(--ui-focus-ring); }
+.rank { color:var(--ui-text-secondary); font:600 var(--ui-type-callout) var(--ui-font-mono); text-align:center; }
+.hot[data-top] .rank { color:var(--ui-text-primary); }
+.hotName { display:flex; flex-direction:column; min-width:0; }
+.hotName strong { display:flex; align-items:center; gap:6px; min-width:0; font-size:var(--ui-type-body); line-height:20px; font-weight:600; }
+.hotToken { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.hotName small { display:flex; align-items:center; gap:6px; color:var(--ui-text-secondary); font-size:var(--ui-type-footnote); line-height:16px; white-space:nowrap; font-variant-numeric:tabular-nums; }
+.here { flex:none; height:18px; padding:0 6px; border-radius:var(--ui-radius-s); corner-shape:var(--ui-corner-shape); background:var(--ui-accent-soft); color:var(--ui-ink-accent); font-size:var(--ui-type-caption); line-height:18px; font-weight:600; }
+.hotNum { display:flex; flex-direction:column; align-items:flex-end; font-variant-numeric:tabular-nums; }
+.hotNum b { font-size:var(--ui-type-headline); line-height:19px; font-weight:600; }
+.hotNum small { display:grid; justify-items:end; color:var(--ui-text-secondary); font-size:var(--ui-type-caption); white-space:nowrap; }
+.hotNum small > span { grid-area:1 / 1; transition:opacity .24s var(--ui-ease-feedback), transform .24s var(--ui-ease-feedback); }
+.hotNum small > [data-up] { display:inline-flex; align-items:center; color:var(--ui-ink-success); font-weight:600; opacity:0; transform:translateY(4px); }
+.hotNum[data-rising] small > [data-up] { opacity:1; transform:none; }
+.hotNum[data-rising] small > [data-unit] { opacity:0; transform:translateY(-4px); }
+@media (prefers-reduced-motion: reduce) { .hotNum small > span, .hotNum small > [data-up], .hotNum[data-rising] small > [data-up], .hotNum[data-rising] small > [data-unit] { transition:opacity .12s linear; transform:none; } }
+
+/* Watching list and Blocked */
+.personRow { display:flex; align-items:center; gap:12px; width:100%; min-height:52px; padding:0 14px; border:0; background:transparent; color:var(--ui-text-primary); font:inherit; text-align:left; cursor:pointer; }
+.personRow:hover { background:var(--ui-control-hover); }
+.personRow > span:nth-child(2) { display:flex; flex:1; flex-direction:column; min-width:0; }
+.personRow strong { overflow:hidden; font-size:var(--ui-type-body); font-weight:600; text-overflow:ellipsis; white-space:nowrap; }
+.personRow small { color:var(--ui-text-secondary); font-size:var(--ui-type-footnote); font-variant-numeric:tabular-nums; }
+.personRow [data-presence] { display:none; }
+.mate { flex:none; height:18px; padding:0 6px; border-radius:var(--ui-radius-s); corner-shape:var(--ui-corner-shape); background:var(--ui-accent-soft); color:var(--ui-ink-accent); font-size:var(--ui-type-caption); line-height:18px; font-weight:600; }
+.peopleHead { display:flex; align-items:center; gap:12px; min-height:64px; margin-bottom:4px; padding:0 14px; border-radius:var(--ui-radius-l); corner-shape:var(--ui-corner-shape); background:var(--ui-control-surface); }
+.peopleText { display:flex; flex:1; flex-direction:column; min-width:0; }
+.peopleHead strong { overflow:hidden; font-size:var(--ui-type-body); font-weight:600; text-overflow:ellipsis; white-space:nowrap; }
+.peopleHead small { color:var(--ui-text-secondary); font-size:var(--ui-type-footnote); font-variant-numeric:tabular-nums; }
+.unblock.unblock { min-height:28px; height:28px; padding:0 12px; border-radius:var(--ui-radius-pill); font-size:var(--ui-type-footnote); background:var(--ui-canvas); }
+
+/* Invite to squad: choose a team, and the invites received under Add a squad. */
+.choices { display:flex; flex-direction:column; gap:6px; margin:0 0 16px; }
+.choice { display:flex; align-items:center; gap:12px; min-height:56px; padding:0 14px; border:0; border-radius:var(--ui-radius-l); corner-shape:var(--ui-corner-shape); background:var(--ui-control-surface); color:var(--ui-text-primary); font:inherit; text-align:left; cursor:pointer; }
+.choice > span:nth-child(2) { display:flex; flex:1; flex-direction:column; min-width:0; }
+.choice strong { overflow:hidden; font-size:var(--ui-type-body); font-weight:600; text-overflow:ellipsis; white-space:nowrap; }
+.choice small { color:var(--ui-text-secondary); font-size:var(--ui-type-footnote); font-variant-numeric:tabular-nums; }
+.choice[aria-checked=true] { background:var(--ui-accent-soft); box-shadow:inset 0 0 0 1.5px color-mix(in srgb, var(--ui-ink-accent) 55%, transparent); }
+.choice[aria-disabled=true] { cursor:default; opacity:.5; }
+.radio { flex:none; width:18px; height:18px; border-radius:50%; background:var(--ui-canvas); }
+.choice[aria-checked=true] .radio { box-shadow:inset 0 0 0 5px var(--ui-ink-accent); }
+.state { flex:none; color:var(--ui-text-secondary); font-size:var(--ui-type-footnote); font-weight:500; }
+.inviteCancel, .inviteSend { border-radius:var(--ui-radius-pill); font-weight:600; }
+.actions { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+.invites { display:flex; flex-direction:column; gap:8px; }
+.invite { background:var(--ui-control-surface); display:grid; grid-template-columns:auto minmax(0, 1fr) auto auto; align-items:center; gap:10px; padding:10px 12px; border-radius:var(--ui-radius-l); corner-shape:var(--ui-corner-shape); }
+.invite > span { display:flex; flex-direction:column; min-width:0; }
+.invite strong { overflow:hidden; font-size:var(--ui-type-body); font-weight:600; text-overflow:ellipsis; white-space:nowrap; }
+.invite small { display:flex; align-items:center; gap:4px; overflow:hidden; color:var(--ui-text-secondary); font-size:var(--ui-type-footnote); white-space:nowrap; }
+.invite small [data-presence] { display:none; }
+.count { flex:none; min-width:18px; height:18px; padding:0 5px; border-radius:var(--ui-radius-pill); background:var(--ui-ink-accent); color:var(--ui-canvas); font-size:var(--ui-type-caption); font-weight:600; line-height:18px; text-align:center; font-variant-numeric:tabular-nums; }
+
+/* Danmaku style preview: a still chart with two lines in the chosen size and opacity. */
+/* It draws the way danmaku look on a dark chart page, in either theme. */
+.preview { --dm-chart: #0E0F12; --dm-ink: #FFFFFF; --dm-outline: #000000; position:relative; height:132px; margin:12px 0 6px; border-radius:var(--ui-radius-l); corner-shape:var(--ui-corner-shape); overflow:hidden; background:var(--dm-chart); }
+.preview svg { position:absolute; inset:12px 0 0; width:100%; height:calc(100% - 12px); opacity:.6; }
+.preview > span { position:absolute; color:var(--dm-ink); opacity:var(--dm-alpha); font:bold var(--dm-size)/1.25 var(--ui-font-danmaku); white-space:nowrap; text-shadow:1px 0 1px var(--dm-outline), 0 1px 1px var(--dm-outline), 0 -1px 1px var(--dm-outline), -1px 0 1px var(--dm-outline); }
+
+.row > button:first-child:focus-visible, .like:focus-visible, .hot:focus-visible, .personRow:focus-visible, .choice:focus-visible { outline:none; box-shadow:var(--ui-focus-ring); }
+@media (prefers-reduced-motion:reduce) { .row, .menu, .like { transition:none; } }
+
+.messageMenu { --popover-width:148px; min-width:0; padding:5px; }
+.messageAction { min-height:34px; padding:7px 9px; gap:9px; border-radius:calc(var(--ui-radius-popover) - 5px); corner-shape:var(--ui-corner-shape); font-size:var(--ui-type-footnote); }
+
+.foldedAction.foldedAction { min-height:22px; height:22px; padding:0 8px; font-size:var(--ui-type-footnote); }
+
+/* red packet made for danmaku — the packet's own red and gold seal, on the danmaku line's rhythm. */
+[data-room-packet] { --pk:#E2543F; --pk-hover:#D94D39; --pk-flap:#EC6A53; --pk-seal:#F5C55B; --pk-seal-ink:#7A4A06; --pk-gold:#F8D27E; --pk-ink:#FFF6EA; --pk-text:light-dark(#C8432F, #FF8A73); }
+.packetGlyph { position:relative; flex:none; display:inline-block; margin-right:6px; width:12px; height:15px; border-radius:2.5px; background:var(--pk); overflow:hidden; vertical-align:-2px; }
+.packetGlyph::before { content:""; position:absolute; left:-25%; right:-25%; top:-38%; height:72%; border-radius:0 0 50% 50%; background:var(--pk-flap); }
+.packetGlyph::after { content:""; position:absolute; left:50%; top:34%; width:4px; height:4px; margin-left:-2px; border-radius:50%; background:var(--pk-seal); }
+.packetWords { display:inline; padding:0; border:0; background:none; font:inherit; color:var(--pk-text); font-weight:600; cursor:pointer; text-align:left; }
+.packetSeal { flex:none; display:inline-grid; place-items:center; min-width:24px; height:24px; padding:0 8px; border:0; border-radius:var(--ui-radius-pill); background:var(--ui-control-surface); color:var(--ui-text-secondary); font:inherit; font-size:var(--ui-type-caption); font-weight:600; white-space:nowrap; cursor:pointer; }
+.packetSeal[data-live] { width:24px; padding:0; border-radius:50%; background:var(--pk-seal); color:var(--pk-seal-ink); font-size:var(--ui-type-footnote); }
+.packetSeal[data-live]:hover { filter:brightness(1.05); }
+/* Keeps the seal in like's column: ⋯'s column stays empty on a red packet line. */
+.packetSpacer { width:24px; }
+/* The red packet I can still grab, in one red bar between the token card and the danmaku: the newest with its wish, +N, the gold Open. */
+.packetStrip { display:flex; align-items:center; gap:8px; width:100%; height:36px; padding:0 6px 0 12px; border:0; border-radius:var(--ui-radius-m); corner-shape:var(--ui-corner-shape); background:var(--pk); color:var(--pk-ink); font:inherit; font-size:var(--ui-type-callout); text-align:left; cursor:pointer; }
+.packetStrip:hover { background:var(--pk-hover); }
+.packetStrip .packetGlyph { margin-right:0; background:var(--pk-seal); }
+.packetStrip .packetGlyph::before { background:var(--pk-gold); }
+.packetStrip .packetGlyph::after { background:var(--pk); }
+.packetWish { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; opacity:.85; }
+.packetBarSlot { flex:none; padding:0 16px 8px; overflow:hidden; }
+.packetBarText { flex:1; min-width:0; display:flex; align-items:center; gap:8px; }
+.packetBarText > b { flex:none; font-weight:600; }
+.packetMore { flex:none; font-size:var(--ui-type-caption); font-weight:600; opacity:.85; }

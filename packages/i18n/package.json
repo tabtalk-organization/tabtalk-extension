@@ -1,0 +1,22 @@
+{
+  "name": "@tabtalk/i18n",
+  "version": "0.1.0",
+  "private": true,
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/tabtalk-organization/tabtalk-extension.git",
+    "directory": "packages/i18n"
+  },
+  "homepage": "https://tabtalk.xyz",
+  "bugs": "https://github.com/tabtalk-organization/tabtalk-extension/issues",
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": "./src/core.ts",
+    "./locale": "./src/locale.ts"
+  },
+  "dependencies": {
+    "@tabtalk/shared": "*",
+    "use-intl": "4.14.7"
+  }
+}

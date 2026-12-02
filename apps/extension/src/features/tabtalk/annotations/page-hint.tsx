@@ -1,0 +1,124 @@
+'use client';
+import { useId, useMemo, useState, type ReactNode } from 'react';
+import { BRAND_VIEWBOX, soloMark } from '@tabtalk/design/brand-mark';
+import { errorMessage, message as uiMessage } from '@tabtalk/i18n';
+import { useTranslations } from 'use-intl';
+import { motion, useReducedMotion } from 'motion/react';
+import { identifyPage, websiteIdentity } from '@tabtalk/shared/navigation';
+import { personFor } from '../../../domain/account/model';
+import type { Viewing } from '../../../domain/assets/model';
+import { pageView } from '../../../runtime/viewing/view-snapshot';
+import { tokenPage } from '../../../runtime/viewing/page-resolver';
+import { signalAsset, type SignalKind, type SignalRecord } from '../../../runtime/annotations/signals';
+import { DRAWING_RUN, emoteRun, runEmote, type SignalRunCount } from '../../../domain/annotations/signal-runs';
+import type { WheelEntry } from '../../../runtime/annotations/signals';
+import { createdAt } from '../../../runtime/annotations/chart-drawings';
+import { WheelArt } from '../settings/signal-settings';
+import { Count } from '../ui/motion-details';
+import { Token } from '../ui/primitives';
+import { tokenLabel } from '../assets/token-name';
+import { captureSocialUi } from './social-state';
+import { locateFeedback } from './locate-feedback';
+import { withTargetAccess } from '../settings/access';
+import { liveView } from '../assets/token-data';
+import type { TabtalkController } from '../app/use-tabtalk';
+import s from './page-hint.module.css';
+
+/** A line in the chat about a page: a signal the chat keeps, or a Shared drawings drawing. */
+export type PageHint = { id: string; timestamp: number; hint: { kind: 'signal' | 'drawing'; noteId: string; personId: string; view?: Viewing; signal?: SignalKind; emote?: string; url?: string; at?: number; pending?: boolean } };
+
+/** The page a signal or drawing was made on, drawn like any shared page: a token page as its token, another page as its site. */
+function recordView(record: Pick<SignalRecord, 'url' | 'asset'>) {
+  const identity = identifyPage(record.url), asset = signalAsset(record);
+  const source = identity?.kind === 'asset' ? identity
+    : asset && (identity?.kind === 'pool' || identity?.kind === 'address') ? tokenPage(identity, asset)
+    : websiteIdentity(record.url, 'page');
+  return source ? pageView(source) : undefined;
+}
+
+/** Signals stay in the chat as long as the squad's messages, at the time they were made, wherever you are. */
+export function usePageHints(c: TabtalkController): PageHint[] {
+  const state = c.live.state, team = c.current;
+  const records = state?.signalRecords;
+  const signals = useMemo(() => (records ?? []).filter(record => record.teamId === team).map(record => ({ id: `signal-${record.id}`, timestamp: record.timestamp, hint: { kind: 'signal' as const, noteId: record.id, personId: record.personId, view: recordView(record), signal: record.kind, ...(record.emote ? { emote: record.emote } : {}), url: record.url, at: record.timestamp, ...(record.pending ? { pending: true } : {}) } })), [records, team]);
+  // A drawing's line sits where it was first drawn; edits change nothing in the chat, a deletion takes it out.
+  const drawings = state?.chartDrawings, pages = state?.pages;
+  const drawn = useMemo(() => (drawings ?? []).filter(record => record.teamId === team && record.shape).map(record => {
+    const identity = identifyPage(record.url), at = createdAt(record);
+    const asset = record.asset ?? (identity?.kind === 'pool' || identity?.kind === 'address' ? pages?.[identity.url] ?? undefined : undefined);
+    return { id: `drawing-${record.personId}-${record.id}`, timestamp: at, hint: { kind: 'drawing' as const, noteId: record.id, personId: record.personId, view: recordView({ url: record.url, asset }), url: record.url, at } };
+  }), [drawings, pages, team]);
+  return [...signals, ...drawn];
+}
+
+/** The Shared drawings mark at chat size: the chart entry's solo friend with its pen's line drawn and its eyes on it. */
+function DrawingArt() {
+  const key = `pd${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
+  const markup = useMemo(() => ({ __html: soloMark(key, { drawn: true }) }), [key]);
+  return <svg className={s.art} viewBox={BRAND_VIEWBOX} width="18" height="18" aria-hidden="true" dangerouslySetInnerHTML={markup} />;
+}
+
+/** How long after it was made a line still arrives with motion; an older one is simply there when the chat opens. */
+const ARRIVING_MS = 5_000;
+
+/**
+ * A small centred hint in the timeline, not a message: what happened, who, which page. A signal's line opens the page and plays the
+ * signal again; a drawing's line opens the page and brings the chart to the newest drawing in it; a call to you opens the page and × ignores it.
+ */
+export function PageHintRow({ c, item, counts }: { c: TabtalkController; item: PageHint['hint']; counts?: SignalRunCount[] }) {
+  const t = useTranslations(), reduced = useReducedMotion();
+  const [busy, setBusy] = useState(false);
+  // Rows restored from history appear without the arrival motion.
+  const [arriving] = useState(() => item.at === undefined || Date.now() - item.at < ARRIVING_MS);
+  const person = personFor(c.people, item.personId, t('common.member'));
+  const view = item.view && liveView(c, item.view);
+  // The newest in the line: a signal plays again, a drawing brings the chart to it.
+  const replay = () => {
+    const session = captureSocialUi();
+    withTargetAccess(c, item.url!, () => {
+      if (!session.current() || !c.ownsScreen()) return;
+      setBusy(true);
+      const request = item.kind === 'drawing' ? c.live.command('drawing-show', { teamId: c.current, personId: item.personId, recordId: item.noteId })
+        : c.live.command('signal-replay', { teamId: c.current, recordId: item.noteId });
+      void request
+        .then(({ result }) => { const key = locateFeedback[result]; if (session.current() && key) c.setNotice(uiMessage(key)); }, error => { if (session.current()) c.setNotice(errorMessage(error)); })
+        .finally(() => setBusy(false));
+    });
+  };
+  const place = view ? tokenLabel(view, t, c) : '';
+  const page = (chunks: ReactNode) => <span className={s.place}>{view && <Token view={view} size="sm" />}<b>{chunks}</b></span>;
+  // Your own signal reads with "You" instead of a name, so it needs no separating space.
+  const kindName = (kind: string) => { const emote = runEmote(kind); return kind === DRAWING_RUN ? t('extension.top.drawing') : emote ? t(`extension.signal.emote_${emote}`) : t(`extension.signal.${kind}`); };
+  const times = (count: number) => count > 1 && <span className={s.times}>×<Count value={count} /></span>;
+  // Emotes first, then signals, then drawing: "sent Send it ×3 · marked Caution · drew ×3".
+  const rank = (kind: string) => runEmote(kind) ? 0 : kind === DRAWING_RUN ? 2 : 1;
+  const list = (counts?.length ? counts : [{ kind: item.kind === 'drawing' ? DRAWING_RUN : item.emote ? emoteRun(item.emote) : item.signal ?? 'attention', count: 1 }])
+    .toSorted((a, b) => rank(a.kind) - rank(b.kind));
+  const emotes = list.filter(entry => runEmote(entry.kind)), marks = list.filter(entry => !runEmote(entry.kind));
+  const drawingsOnly = list.every(entry => entry.kind === DRAWING_RUN), self = item.personId === c.data.self;
+  const names = (entries: SignalRunCount[]) => entries.map((entry, index) => <span key={entry.kind}>{index > 0 && ' · '}{kindName(entry.kind)}{times(entry.count)}</span>);
+  // Both in one row: each group says its own verb, "sent Send it · marked Agree"; a group of drawings alone needs none.
+  const acted = () => [
+    <span key="emotes">{t('extension.top.verbEmote')}{names(emotes)}</span>,
+    <span key="marks">{' · '}{marks.some(entry => entry.kind !== DRAWING_RUN) && t('extension.top.verbSignal')}{names(marks)}</span>,
+  ];
+  const text = drawingsOnly ? self ? t.rich('extension.top.drewAtSelf', { place, page, times: () => times(list[0]!.count) }) : t.rich('extension.top.drewAt', { name: person.name, place, page, times: () => times(list[0]!.count) })
+    : !marks.length ? self ? t.rich('extension.top.emoteAtSelf', { kind: () => names(emotes), place, page }) : t.rich('extension.top.emoteAt', { name: person.name, kind: () => names(emotes), place, page })
+    : emotes.length ? self ? t.rich('extension.top.actedAtSelf', { kind: acted, place, page }) : t.rich('extension.top.actedAt', { name: person.name, kind: acted, place, page })
+    : self ? t.rich('extension.top.signalAtSelf', { kind: () => names(marks), place, page }) : t.rich('extension.top.signalAt', { name: person.name, kind: () => names(marks), place, page });
+  // The row's picture is its first entry: an emote's own image, a signal's mark, or the drawing mark.
+  const first = list[0]?.kind, firstEmote = first && runEmote(first);
+  // A signal leads with its mark, a drawing with the drawing mark.
+  const art = drawingsOnly ? <DrawingArt />
+    : <WheelArt entry={(firstEmote ?? (first !== DRAWING_RUN ? first : undefined) ?? item.signal ?? 'attention') as WheelEntry} style={firstEmote ? { width: 20, height: 20, flex: 'none', objectFit: 'contain' } : { width: 18, height: 18, flex: 'none' }} />;
+  return <motion.div className={s.row}
+    initial={!arriving ? false : reduced ? { opacity: 0 } : { opacity: 0, y: 8, scale: .96 }} animate={{ opacity: 1, y: 0, scale: 1 }}
+    exit={reduced ? { opacity: 0 } : { opacity: 0, scale: .96, transition: { duration: .18 } }} transition={{ type: 'spring', stiffness: 420, damping: 34 }}>
+    <span className={s.note} data-pending={item.pending || undefined}>
+      <button type="button" className={s.open} disabled={!view || item.pending} aria-busy={busy || item.pending} onClick={replay}
+        aria-label={`${t('extension.top.open')} · ${place}`}>
+        {art}<span className={s.text}>{text}</span>
+      </button>
+    </span>
+  </motion.div>;
+}

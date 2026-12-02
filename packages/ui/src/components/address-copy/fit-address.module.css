@@ -1,0 +1,8 @@
+/* The box holds only the form it shows; while measuring, the hidden full address joins the same cell and claims its width. */
+.fit { display:inline-grid; min-width:0; max-width:100%; overflow:hidden; vertical-align:top; }
+.fit > * { grid-area:1/1; min-width:0; white-space:nowrap; }
+.ghost { display:none; visibility:hidden; pointer-events:none; user-select:none; }
+.fit[data-measure] .ghost { display:block; }
+.text { overflow:hidden; text-overflow:ellipsis; }
+/* The shortened form is the floor: layouts give it at least its own width instead of cutting it further. */
+.fit:not([data-full]):not([data-measure]) { min-width:max-content; }

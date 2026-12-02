@@ -1,0 +1,48 @@
+{
+  "name": "@tabtalk/shared",
+  "version": "0.1.0",
+  "private": true,
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/tabtalk-organization/tabtalk-extension.git",
+    "directory": "packages/shared"
+  },
+  "homepage": "https://tabtalk.xyz",
+  "bugs": "https://github.com/tabtalk-organization/tabtalk-extension/issues",
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    "./contracts/*": "./src/contracts/*.ts",
+    "./chain/*": "./src/chain/*.ts",
+    "./team-activity": "./src/team-activity.ts",
+    "./navigation": "./src/navigation.ts",
+    "./sites": "./src/sites/index.ts",
+    "./identity": "./src/identity.ts",
+    "./extension": "./src/extension.ts",
+    "./extension-policy": "./src/extension-policy.ts",
+    "./public-links": "./src/public-links.ts",
+    "./team-avatars": "./src/team-avatars.ts",
+    "./person-avatars": "./src/person-avatars.ts",
+    "./signals": "./src/signals.ts",
+    "./signal-art": "./src/signal-art/index.ts",
+    "./like-art": "./src/like-art.ts",
+    "./models/*": "./src/models/*.ts",
+    "./units": "./src/units.ts",
+    "./backoff": "./src/backoff.ts",
+    "./coalesce": "./src/coalesce.ts",
+    "./tokens": "./src/tokens.ts",
+    "./rules/*": "./src/rules/*.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@noble/curves": "2.4.0",
+    "@noble/hashes": "2.4.0",
+    "@scure/base": "2.4.0",
+    "@scure/bip32": "2.4.0",
+    "@scure/bip39": "2.4.0",
+    "typebox": "1.4.3",
+    "viem": "2.57.10"
+  }
+}

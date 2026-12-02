@@ -1,0 +1,28 @@
+{
+  "name": "@tabtalk/design",
+  "version": "0.1.0",
+  "private": true,
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/tabtalk-organization/tabtalk-extension.git",
+    "directory": "packages/design"
+  },
+  "homepage": "https://tabtalk.xyz",
+  "bugs": "https://github.com/tabtalk-organization/tabtalk-extension/issues",
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    "./tokens.css": "./tokens.css",
+    "./base.css": "./base.css",
+    "./fonts.css": "./fonts.css",
+    "./brand/tabtalk.svg": "./assets/brand/tabtalk.svg",
+    "./brand/tabs-coin.svg": "./assets/brand/tabs-coin.svg",
+    "./brand-mark": "./brand-mark.ts",
+    "./motion": "./motion.ts",
+    "./colors": "./colors.ts",
+    "./fonts": "./fonts.ts"
+  },
+  "dependencies": {
+    "motion": "14.6.0"
+  }
+}

@@ -1,0 +1,18 @@
+/* Shared motion bits: in-place phrase swaps, the drawn check and its ring, content that rises in. */
+.swap { position:relative; display:inline-grid; vertical-align:middle; }
+.roll { position:relative; display:inline-grid; vertical-align:top; overflow:hidden; overflow-clip-margin:2px; }
+.swapLayer { grid-area:1/1; display:inline-flex; align-items:center; justify-content:inherit; gap:inherit; }
+.done { position:relative; display:grid; place-items:center; width:56px; height:56px; border-radius:50%; background:var(--ui-accent); color:var(--ui-on-accent); }
+.done svg { position:relative; width:28px; height:28px; }
+.doneRing { position:absolute; inset:0; border-radius:50%; box-shadow:inset 0 0 0 2px var(--ui-accent); }
+.doneSmall { display:inline-grid; place-items:center; width:14px; height:14px; border-radius:50%; background:var(--ui-ink-success); color:var(--ui-canvas); }
+.doneSmall svg { width:10px; height:10px; }
+.rise { display:block; }
+/* Clips a step leaving sideways but leaves room for focus rings and the PIN shake. */
+.fit { overflow:clip; overflow-clip-margin:16px; }
+.fitInner { position:relative; }
+.pending { position:relative; display:inline-grid; place-items:center; flex:none; width:14px; height:14px; border-radius:50%; box-shadow:inset 0 0 0 1.5px var(--ui-control-recess); }
+.pending::before { content:""; position:absolute; inset:0; border-radius:50%; border:1.5px solid transparent; border-top-color:currentColor; border-right-color:currentColor; animation:pendingSpin .8s linear infinite; }
+.pending::after { content:""; width:4px; height:4px; border-radius:50%; background:currentColor; }
+@keyframes pendingSpin { to { rotate:360deg; } }
+@media (prefers-reduced-motion:reduce) { .pending::before { animation:none; } }

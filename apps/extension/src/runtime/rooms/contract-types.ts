@@ -1,0 +1,12 @@
+import type { ApiResult } from '../transport/api';
+import type { HotRooms as HotRoomsDto,RoomMessage as RoomMessageDto } from '@tabtalk/shared/contracts/rooms';
+type Mutable<T> = { -readonly [K in keyof T]: Mutable<T[K]> };
+export type HotRooms = Mutable<HotRoomsDto>;
+export type RoomMessage = Mutable<RoomMessageDto>;
+export type { InviteOptions, TeamInvite } from '@tabtalk/shared/contracts/invites';
+export type { RoomKey } from '@tabtalk/shared/contracts/rooms';
+export type { RoomPerson } from '@tabtalk/shared/contracts/profiles';
+export type { RoomEvent } from '@tabtalk/shared/contracts/events';
+export type RoomSummary = Mutable<ApiResult<'rooms.summary'>>;
+export type RoomPeople = Mutable<ApiResult<'rooms.people'>>;
+export type HotRoom = Mutable<ApiResult<'rooms.hot'>['rows'][number]>;

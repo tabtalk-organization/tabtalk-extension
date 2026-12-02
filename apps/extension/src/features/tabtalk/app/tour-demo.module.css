@@ -1,0 +1,40 @@
+/* The Page interaction demo inside the tour bubble: a tab per scene, a small page stage, one caption line. */
+.demo { --demo-chart:#131722;
+  display:flex; flex-direction:column; gap:8px; margin-top:10px; }
+
+.tabs { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:2px; padding:3px; border-radius:var(--ui-radius-m); corner-shape:var(--ui-corner-shape); background:var(--ui-control-surface); }
+.tabs button { position:relative; min-width:0; min-height:24px; padding:0 6px; border:0; border-radius:calc(var(--ui-radius-m) - 3px); corner-shape:var(--ui-corner-shape); overflow:hidden; background:transparent;
+  color:var(--ui-text-secondary); font:inherit; font-size:var(--ui-type-footnote); font-weight:500; cursor:pointer; transition:color .2s var(--ui-ease-feedback); }
+.tabs button[aria-pressed="true"] { color:var(--ui-text-primary); }
+.tabs button:focus-visible { outline:var(--ui-focus-width) solid var(--ui-text-secondary); outline-offset:var(--ui-focus-offset); }
+.pill { position:absolute; inset:0; border-radius:calc(var(--ui-radius-m) - 3px); corner-shape:var(--ui-corner-shape); background:var(--ui-canvas); }
+.label { position:relative; display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+/* The playing tab fills a hairline under its label over the scene's length. */
+.progress { position:absolute; left:8px; right:8px; bottom:2px; height:1.5px; border-radius:var(--ui-radius-pill); background:var(--ui-text-primary); opacity:.5; transform:scaleX(0); transform-origin:0 50%; animation:fill linear forwards; }
+@keyframes fill { to { transform:scaleX(1); } }
+
+/* The stage stands for a token site's page: its dark chart (tour-chart), and Tabtalk's layer over it. */
+.stage { position:relative; height:144px; overflow:hidden; border-radius:var(--ui-radius-m); corner-shape:var(--ui-corner-shape); background:var(--demo-chart); isolation:isolate; }
+.signals { position:absolute; inset:0; z-index:2; pointer-events:none; }
+
+/* The caption's shortcut presses while the demo holds it down. */
+.held { display:inline-flex; transition:transform .12s var(--ui-ease-feedback); }
+.held span kbd { box-shadow:0 1px 0 var(--ui-border-control); transition:background-color .12s, color .12s, box-shadow .12s; }
+.held[data-down] { transform:translateY(1px); }
+.held[data-down] span kbd { background:var(--ui-text-primary); color:var(--ui-canvas); box-shadow:none; }
+
+/* The demo's pointer: glides between script points, dips while a button is held. */
+.cursor { --cursor-fill:#FFFFFF; --cursor-edge:#141414; position:absolute; left:0; top:0; z-index:4; width:13px; height:19px; margin:-1px 0 0 -1px; overflow:visible; opacity:0; pointer-events:none;
+  transition-property:transform, opacity, scale; transition-timing-function:cubic-bezier(.45, 0, .2, 1), ease, ease; transform-origin:1px 1px; }
+.cursor path { fill:var(--cursor-fill); stroke:var(--cursor-edge); stroke-width:1.1; stroke-linejoin:round; }
+.cursor[data-shown] { opacity:1; }
+.cursor[data-down] { scale:.88; }
+/* Over a chart with a drawing tool armed the pointer is the chart's crosshair, centred on the point. */
+.cursor .cross { fill:none; stroke:var(--cursor-fill); stroke-width:1.1; stroke-linecap:round; }
+
+.caption { display:flex; align-items:center; justify-content:center; gap:6px; min-height:20px; margin:0; font-size:var(--ui-type-footnote); line-height:18px; color:var(--ui-text-secondary); text-align:center; }
+
+@media (prefers-reduced-motion: reduce) {
+  .held, .held span kbd, .cursor, .tabs button { transition:none; }
+  .progress { animation:none; }
+}

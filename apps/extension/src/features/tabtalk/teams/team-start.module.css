@@ -1,0 +1,77 @@
+/* home and Add a squad: the avatar stage and the name fill the middle; Create and the two other ways in sit at the bottom edge. */
+.start { display:flex; flex-direction:column; flex:1; min-height:0; }
+.start>header { justify-content:space-between; }
+.start>.body { flex:1; min-height:0; overflow:auto; }
+.body { display:flex; flex-direction:column; gap:8px; width:100%; min-height:100%; padding:0 16px 16px; animation:startEnter .28s var(--ui-ease-feedback); }
+.form { --ui-field-surface:var(--ui-control-surface); display:flex; flex-direction:column; flex:1 0 auto; gap:8px; }
+.identity { display:flex; flex-direction:column; justify-content:center; flex:1 0 auto; gap:16px; padding-block:8px; }
+.stage { position:relative; flex:none; height:152px; margin-inline:-16px; overflow:hidden; touch-action:pan-y; user-select:none; cursor:grab; }
+.stage[data-dragging] { cursor:grabbing; }
+.stage:focus-visible { outline:var(--ui-focus-width) solid var(--ui-text-secondary); outline-offset:calc(-1 * var(--ui-focus-width)); }
+.tile { position:absolute; left:50%; top:50%; width:136px; height:136px; margin:-68px 0 0 -68px; padding:0; border:0; border-radius:var(--ui-radius-xl); corner-shape:var(--ui-corner-shape); background:var(--ui-control-surface); overflow:hidden; cursor:inherit; will-change:transform, opacity; transition:transform .38s var(--ui-ease-feedback), opacity .28s; }
+.stage[data-dragging] .tile { transition:none; }
+.tile img { display:block; width:100%; height:100%; object-fit:cover; pointer-events:none; }
+.camera { position:absolute; z-index:30; left:calc(50% + 40px); top:calc(50% + 40px); display:grid; place-items:center; width:32px; height:32px; padding:0; border:3px solid var(--ui-canvas); border-radius:var(--ui-radius-pill); background:var(--ui-text-primary); color:var(--ui-canvas); cursor:pointer; transition:opacity .18s; }
+.stage[data-dragging] .camera { opacity:0; }
+.camera:focus-visible { outline:var(--ui-focus-width) solid var(--ui-text-secondary); outline-offset:var(--ui-focus-offset); }
+.fields { display:flex; flex-direction:column; width:100%; max-width:352px; margin-inline:auto; }
+.fields .name { min-height:48px; text-align:center; font-size:var(--ui-type-title); font-weight:600; }
+.fields .name::placeholder { font-weight:400; }
+.error, .fieldError { margin:8px 0 0; font-size:var(--ui-type-footnote); line-height:16px; color:var(--ui-ink-error); text-align:center; animation:startEnter .2s var(--ui-ease-feedback); }
+.more { display:grid; grid-template-rows:0fr; transition:grid-template-rows .32s var(--ui-ease-feedback); }
+.more>div { min-height:0; overflow:hidden; }
+.more[data-open] { grid-template-rows:1fr; }
+.bare { padding-top:8px; }
+.bare>label { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+.intro { resize:none; }
+.addIntro { align-self:center; display:inline-flex; align-items:center; gap:4px; height:32px; margin-top:4px; padding:0 10px; border:0; border-radius:var(--ui-radius-s); corner-shape:var(--ui-corner-shape); background:none; color:var(--ui-text-secondary); font:inherit; font-size:var(--ui-type-callout); cursor:pointer; transition:background-color .18s, color .18s; }
+.addIntro:hover { background:var(--ui-control-surface); color:var(--ui-text-primary); }
+.addIntro:focus-visible { outline:var(--ui-focus-width) solid var(--ui-text-secondary); outline-offset:var(--ui-focus-offset); }
+.ways { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+.ways>button { width:100%; min-width:0; padding-inline:8px; white-space:nowrap; }
+.badge { display:inline-flex; align-items:center; justify-content:center; min-width:18px; height:18px; margin-left:6px; padding:0 5px; border-radius:var(--ui-radius-pill); background:var(--ui-accent); color:var(--ui-on-accent); font-size:var(--ui-type-caption); font-weight:600; }
+.former { display:flex; align-items:center; gap:10px; width:100%; min-height:44px; padding:10px 12px; border:0; border-radius:var(--ui-radius-l); corner-shape:var(--ui-corner-shape); background:none; color:var(--ui-text-secondary); font:inherit; font-size:var(--ui-type-callout); text-align:left; cursor:pointer; transition:background-color .18s; }
+.former>span { flex:1; min-width:0; }
+.former small { font-size:var(--ui-type-footnote); font-variant-numeric:tabular-nums; }
+.former:hover { background:var(--ui-control-surface); }
+.former:focus-visible { outline:var(--ui-focus-width) solid var(--ui-text-secondary); outline-offset:var(--ui-focus-offset); }
+
+/* Join with a link: three faces over one paste field, centred in the panel. */
+.joinBody { display:flex; flex-direction:column; justify-content:center; gap:16px; flex:1; min-height:100%; width:100%; max-width:360px; margin:0 auto; padding-bottom:48px; animation:startEnter .28s var(--ui-ease-feedback); }
+.trio { display:flex; justify-content:center; }
+.trio img { width:56px; height:56px; border:3px solid var(--ui-canvas); border-radius:var(--ui-radius-xl); corner-shape:var(--ui-corner-shape); background:var(--ui-control-surface); object-fit:cover; }
+.trio img:nth-child(1) { transform:rotate(-8deg) translateX(10px); }
+.trio img:nth-child(2) { position:relative; z-index:1; transform:translateY(-6px); }
+.trio img:nth-child(3) { transform:rotate(8deg) translateX(-10px); }
+.paste { display:flex; align-items:center; gap:8px; }
+.link { flex:1; min-width:0; }
+
+/* The join sheet: the team as it will look in the switcher, then the password when it needs one, then Join squad. */
+.sheet { display:flex; flex-direction:column; padding:12px 16px 16px; }
+.sheet form { display:flex; flex-direction:column; gap:14px; }
+.sheetHead { display:flex; align-items:center; justify-content:flex-end; min-height:32px; margin-right:-6px; }
+.sheetTitle { flex:1; }
+.preview { display:flex; flex-direction:column; align-items:center; gap:8px; text-align:center; animation:startEnter .24s var(--ui-ease-feedback); }
+.nameLine { display:flex; align-items:baseline; justify-content:center; flex-wrap:wrap; gap:4px 8px; margin:4px 0 0; font-size:var(--ui-type-title); line-height:24px; font-weight:600; letter-spacing:-.01em; overflow-wrap:anywhere; }
+.count { display:inline-flex; align-items:center; gap:3px; font-size:var(--ui-type-footnote); font-weight:400; letter-spacing:0; color:var(--ui-text-secondary); font-variant-numeric:tabular-nums; }
+.description { max-width:300px; font-size:var(--ui-type-callout); line-height:20px; color:var(--ui-text-secondary); overflow-wrap:anywhere; }
+.status, .statusError { font-size:var(--ui-type-footnote); line-height:16px; color:var(--ui-text-secondary); }
+.statusError { color:var(--ui-ink-error); }
+.pin { justify-content:center; }
+.join { width:100%; }
+.state { display:flex; flex-direction:column; align-items:center; gap:12px; padding:8px 0 20px; font-size:var(--ui-type-headline); }
+.stateMark { display:grid; place-items:center; width:48px; height:48px; border-radius:var(--ui-radius-pill); background:var(--ui-control-surface); color:var(--ui-ink-error); }
+
+/* Left squads: one card of rows, each reopening the read-only history; ··· holds Delete from this device. */
+.formerList { display:flex; flex-direction:column; border-radius:var(--ui-radius-l); corner-shape:var(--ui-corner-shape); background:var(--ui-control-surface); overflow:hidden; }
+.formerRow { display:flex; align-items:center; gap:4px; padding-right:8px; }
+.formerOpen { flex:1; min-width:0; display:flex; align-items:center; gap:12px; min-height:60px; padding:10px 8px 10px 14px; border:0; background:none; color:var(--ui-text-primary); font:inherit; text-align:left; cursor:pointer; transition:background-color .18s; }
+.formerOpen:hover { background:var(--ui-control-hover); }
+.formerOpen:focus-visible { outline:var(--ui-focus-width) solid var(--ui-text-secondary); outline-offset:calc(-1 * var(--ui-focus-width)); }
+.formerFace { filter:grayscale(1); opacity:.6; }
+.formerText { display:flex; flex-direction:column; gap:1px; min-width:0; }
+.formerText strong { font-size:var(--ui-type-body); line-height:20px; font-weight:500; overflow-wrap:anywhere; }
+.formerText small { font-size:var(--ui-type-footnote); line-height:16px; color:var(--ui-text-secondary); }
+
+@keyframes startEnter { from { opacity:0; transform:translateY(6px); } }
+@media (prefers-reduced-motion:reduce) { .body, .joinBody, .preview, .error, .fieldError { animation:none; } .tile, .camera, .more, .addIntro, .former, .formerOpen { transition:none; } }

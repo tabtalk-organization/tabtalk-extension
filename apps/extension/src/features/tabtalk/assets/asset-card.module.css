@@ -1,0 +1,40 @@
+/* Page card, one layout for every page: 36px icon, a one-line name, then the domain, and a button on the right. Token pages show
+   name + chain, the short contract and Details; websites show the domain and Open. */
+.layout { display: flex; align-items: center; gap: 10px; width: 100%; min-width: 0; container: asset-card / inline-size; }
+.heading { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.chain { flex: 0 100 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; height: 16px; padding: 0 5px; border-radius:var(--ui-radius-xs); corner-shape:var(--ui-corner-shape); background: var(--ui-control-surface); color: var(--ui-text-secondary); font-size:var(--ui-type-caption); line-height: 16px; font-weight: 600; white-space: nowrap; }
+.address { display: flex; min-width: 0; font-family: var(--ui-font-mono); font-size:var(--ui-type-caption); }
+.identity { display: flex; flex-direction: column; justify-content: center; gap: 3px; flex: 1; min-width: 0; }
+.title {
+  overflow: hidden;
+  max-width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  font:inherit;
+  font-size:var(--ui-type-callout);
+  line-height: 18px;
+  font-weight: 600;
+  text-align: left;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+  display: block;
+  flex: 0 1 auto;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+/* Names take one line and ellipsize; the title tooltip holds the whole name. A token's name keeps at least four characters
+   while the chain tag gives way first; narrow cards drop the tag and the tooltip still names the chain. */
+[data-kind="asset"] .title { min-width: min(4.5em, 100%); }
+/* The name keeps its room: the chain chip shrinks first and leaves narrow cards (its badge stays on the avatar). */
+@container asset-card (max-width: 260px) { .chain { display: none; } }
+/* The panel resets every link to inherit its colour; the card's name stays primary. */
+.layout .title { color: var(--ui-text-primary); }
+.title:hover { text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--ui-border-control); }
+.meta { display: flex; align-items: center; gap: 5px; min-width: 0; height: 18px; color: var(--ui-text-secondary); font-size:var(--ui-type-caption); line-height: 16px; white-space: nowrap; }
+.host { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.title:focus-visible { outline: none; box-shadow: var(--ui-focus-ring); border-radius:var(--ui-radius-xs); corner-shape:var(--ui-corner-shape); }
+.remove.remove { position: absolute; top: -9px; right: -7px; width: 24px; min-width: 24px; height: 24px; min-height: 24px; padding: 0; border-radius:50%; background: var(--ui-canvas); }
+
+.details.details { min-height:28px; height:28px; padding:0 10px; font-size:var(--ui-type-footnote); font-weight:600; white-space:nowrap; }
