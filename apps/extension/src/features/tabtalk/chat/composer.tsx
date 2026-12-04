@@ -7,7 +7,7 @@ import { useEffect, useRef, useState, type ClipboardEvent, type DragEvent, type 
 import { ArrowUp, Check, Gift, ImageIcon, Plus, Pencil, X } from 'lucide-react';
 import { IconButton } from '@tabtalk/ui/button';
 import { prepareImage } from '@tabtalk/ui/lib/image';
-import { ImageEditor } from '../media/image-editor';
+import { ImageEditor } from '../media/image-editor-lazy';
 import { DraftConflict } from '../feedback/draft-conflict';
 import { AssetCard } from '../assets/asset-card';
 import { EditLine, ReplyLine, composerStyles as refStyles } from './composer-social';
@@ -32,7 +32,7 @@ import s from '../app/tabtalk.module.css';
 import { liveView } from '../assets/token-data';
 import { ChainPicker } from '../assets/chain-picker';
 import { addressFamily } from '@tabtalk/shared/tokens';
-import { DanmakuKey } from '../rooms/composer-danmaku';
+import { DanmakuBar } from '../rooms/composer-danmaku';
 
 const TEXT_MAX = 4000;
 
@@ -165,6 +165,7 @@ export function Composer({ c, inputRef, onSend }: { c: TabtalkController; inputR
       <Action label={t('extension.copy.cancelShare')} onClick={() => void c.run('clear-share')}><X /></Action>
     </div>}
     {mention.picker}
+    {!edited && <DanmakuBar c={c} />}
     <div className={s.composerWrap}>
       <VisuallyHidden role="status">{queue ? t('extension.dynamic.sendPacingStatus', { count: queue.count }) : ''}</VisuallyHidden>
       <div className={s.composer} data-composer-surface data-dragging={dragging || undefined}
@@ -215,7 +216,6 @@ export function Composer({ c, inputRef, onSend }: { c: TabtalkController; inputR
             </IconButton>
           </div> : <div className={s.tools}>
             {characterLength(c.draft.text) > TEXT_MAX - 200 && <small className={characterLength(c.draft.text) > TEXT_MAX ? s.danger : s.muted}>{characterLength(c.draft.text)}/{TEXT_MAX}</small>}
-            <DanmakuKey c={c} />
             <IconButton data-film-action="send" size="sm" className={s.sendButton}
               label={c.disconnected ? t('extension.copy.sendWhenConnected') : t('extension.copy.sendMessage')}
               variant={ready ? 'primary' : 'surface'} disabled={c.disconnected || !ready || preparing || c.draftConflict} onClick={() => void send()}>

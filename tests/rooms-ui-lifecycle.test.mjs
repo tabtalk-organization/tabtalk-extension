@@ -42,6 +42,8 @@ function fixture() {
       return host.slots[index].value;
     },
     useId: () => 'id',
+    // A lazy part renders as a named placeholder; its loader is not run.
+    lazy: () => 'Lazy', Suspense: 'Suspense',
   };
   react.useLayoutEffect = react.useEffect;
   const social = {}, frames = [], modules = new Map();
@@ -52,7 +54,7 @@ function fixture() {
     message: key => key, errorMessage: error => error.message, characterLength: text => [...text].length,
     HOT_CHAIN_ORDER: [null, 'BNB Chain', 'Robinhood', 'Solana', 'Base', 'Ethereum'], ...units, ROOM_TEXT_MAX: 200, TEAM_MEMBER_LIMIT: 30, viewAsset: view => view?.id,
     tokenNamed, withProfile, shortAddress, tokenPageUrl, siteById, tokenLabel: view => view.name, tokenWaiting: () => undefined, TokenName: 'TokenName',
-    capability: () => ({ state: 'on' }), AccountId: 'AccountId', AccountIdText: 'AccountIdText', accountHandle: person => person?.walletAddress, pageUnusable: () => false, pageIssue: () => undefined, danmakuOn: sites => { const all = sites?.['*'] ?? { on: true, danmaku: true }; return all.on && all.danmaku; }, ConnectionState: 'ConnectionState',
+    capability: () => ({ state: 'on' }), AccountId: 'AccountId', AccountIdText: 'AccountIdText', accountHandle: person => person?.walletAddress, pageUnusable: () => false, pageIssue: () => undefined, roomKeyForAsset: asset => `token:${asset}`, danmakuOn: sites => { const all = sites?.['*'] ?? { on: true, danmaku: true }; return all.on && all.danmaku; }, ConnectionState: 'ConnectionState',
   };
   function load(file) {
     if (modules.has(file)) return modules.get(file);
@@ -65,6 +67,7 @@ function fixture() {
       if (name === 'react/jsx-runtime') return { jsx, jsxs: jsx, Fragment: 'Fragment' };
       if (name === './rooms' || name === '../rooms/rooms') return load('rooms/rooms.ts');
       if (name === '../assets/token-data' || name === './token-data') return load('assets/token-data.ts');
+      if (name === './danmaku-sheet') return load('rooms/danmaku-sheet.tsx');
       return new Proxy({ __esModule: true, default: new Proxy({}, { get: (_, key) => key }) }, { get: (target, key) => key in target ? target[key] : stubs[key] ?? key });
     };
     vm.runInNewContext(`(function(require, exports) { ${source}\n})`, { console, Map, Set, WeakMap, Date, JSON, setInterval, clearInterval, requestAnimationFrame: callback => frames.push(callback), document: { querySelector: () => ({ focus() {} }) } })(require, exports);
@@ -85,7 +88,7 @@ function fixture() {
       unmount() { for (const slot of host.slots) slot?.cleanup?.(); },
     };
   }
-  return { load, mount, social, frames };
+  return { load, mount, social, frames, stubs };
 }
 function controller() {
   const calls = [], pending = [];
@@ -226,4 +229,66 @@ test('unknown viewer counts stay absent until a verified room, summary or hot ro
   assert.equal(roomCount(c, 'room'), 7);
   rooms.summaries.room = { count: 4 }; assert.equal(roomCount(c, 'room'), 4);
   rooms.current.loading = false; assert.equal(roomCount(c, 'room'), 0);
+});
+
+test('the danmaku bar shows only the tab\'s token, hides counts while the service is away, and opens that token\'s sheet', () => {
+  const f = fixture(), { c, rooms } = controller(), { DanmakuBar } = f.load('rooms/composer-danmaku.tsx'), host = f.mount(DanmakuBar);
+  const bar = () => nodes(host.render({ c }), node => node.props?.['data-danmaku-bar'])[0];
+  assert.equal(bar(), undefined, 'a tab on no token has no bar');
+  c.live.page = { asset: 'Ethereum:token' };
+  rooms.summaries['token:Ethereum:token'] = { count: 23, faces: [] };
+  assert.ok(bar(), 'the tab\'s token has its bar');
+  assert.ok(nodes(bar(), node => node.props?.text === 'extension.room.watching').length, 'a known count shows');
+  f.stubs.pageIssue = () => ({ kind: 'service' });
+  assert.equal(nodes(bar(), node => node.props?.text === 'extension.room.watching').length, 0, 'no count while the service is away');
+  f.stubs.pageIssue = () => undefined;
+  // The second line: who can see it until the token's danmaku are loaded, then the newest line, which a newer one replaces at once.
+  const line = () => find(bar(), 'Roll').props.k;
+  assert.equal(line(), 'public', 'no lines loaded: the public sentence');
+  const said = (id, extra = {}) => ({ id, key: 'token:Ethereum:token', author: { id: `p-${id}`, nickname: id }, text: id, createdAt: 1, folded: false, reported: false, ...extra });
+  rooms.current = { key: 'token:Ethereum:token', loading: false, messages: [said('a'), said('b')] };
+  assert.equal(line(), 'b', 'the newest line shows first');
+  rooms.current.messages = [said('a'), said('b'), said('c', { folded: true })];
+  assert.equal(line(), 'b', 'a folded line is never shown on the bar');
+  rooms.current.messages = [said('a'), said('b'), said('d')];
+  assert.equal(line(), 'd', 'a new line takes the bar at once');
+  rooms.current = { ...rooms.current, loading: true };
+  assert.equal(line(), 'public', 'while the token\'s danmaku load, the public sentence again');
+  bar().props.onClick();
+  assert.equal(f.social.danmaku, 'token:Ethereum:token', 'pressing it opens this token\'s sheet');
+  c.siteInteraction = { '*': { on: true, danmaku: false } };
+  assert.equal(bar(), undefined, 'danmaku off: no bar');
+});
+
+test('the danmaku sheet keeps its token, steps aside for screens opened from it, and lets go only a pin it took', () => {
+  const f = fixture(), { c, rooms, calls } = controller(), api = f.load('rooms/danmaku-sheet.tsx'), key = 'token:Ethereum:token';
+  const sheet = f.mount(api.DanmakuSheet), view = () => find(sheet.render({ c }), 'Sheet');
+  api.openDanmakuSheet(c, key);
+  assert.equal(view().props.open, true);
+  c.live.page = { asset: 'Ethereum:other' };
+  assert.equal(nodes(view(), node => node.props?.roomKey === key).length, 1, 'switching tabs keeps the token it opened on');
+  view().props.onOpenChange(false);
+  assert.equal(f.social.danmaku, undefined);
+  assert.equal(calls.some(call => call[0] === 'room-close'), false, 'the tab\'s own lease is not touched');
+  api.openDanmakuSheet(c, key); rooms.pinned = key;
+  view().props.onOpenChange(false);
+  assert.ok(calls.some(call => call[0] === 'room-close'), 'a pin the sheet took is let go on close');
+  api.openDanmakuSheet(c, key); c.screen = 'room-people';
+  assert.equal(view().props.open, false, 'Watching hides it');
+  assert.equal(f.social.danmaku, key, 'and keeps it');
+  c.screen = 'chat';
+  assert.equal(view().props.open, true, 'back from Watching it shows again');
+  c.screen = 'asset'; view();
+  assert.equal(f.social.danmaku, undefined, 'any other screen ends it, so it never comes back on its own');
+  c.screen = 'chat'; api.openDanmakuSheet(c, key); rooms.pinned = key; calls.length = 0;
+  const body = nodes(view(), node => node.type?.name === 'SheetBody')[0];
+  const details = button(body.type(body.props), 'extension.room.openDetails');
+  details.props.onClick();
+  assert.equal(f.social.danmaku, undefined);
+  assert.deepEqual(calls.find(call => call[0] === 'asset'), ['asset', 'Ethereum:token'], 'Token details opens that token\'s Details');
+  assert.equal(calls.some(call => call[0] === 'room-close'), false, 'and the pin carries over to Details');
+  c.siteInteraction = { '*': { on: false, danmaku: true } }; c.screen = 'chat';
+  api.openDanmakuSheet(c, key);
+  assert.equal(f.social.danmaku, undefined, 'danmaku off: nothing opens');
+  sheet.unmount();
 });

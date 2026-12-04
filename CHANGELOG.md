@@ -2,6 +2,26 @@
 
 Each version matches a Chrome Web Store release. The GitHub release attaches the exact store package with its build provenance.
 
+## v0.2.0
+
+### What's new
+
+- **Danmaku bar** — on a token page, a bar above the message field shows the token, who is watching and opens its danmaku over the chat; close it to return where you were.
+- **Page interaction hint** — when danmaku can't fly over the current page, a line above the danmaku field says why and turns Page interaction on in one tap.
+- **Device limit at sign-in** — when every device slot is taken, sign-in lists your devices so you can remove one and continue right away.
+- **Squad recruitment** — new accounts can publish recruitment at once, and a live listing can be renewed without losing its place.
+- **Wallet states** — failed, not-yet-open and unlock screens now say what happened and what to do next.
+- **Narrow side panels** — menus, buttons, cards, the watch strip and on-page danmaku lay out cleanly at 320px and on short windows; danmaku never overlap.
+
+### 更新内容
+
+- **弹幕条** — 在代币页，输入框上方一行显示代币和在看的人，点开弹幕面板盖在聊天上，收起回到原处。
+- **网页互动提示** — 弹幕无法飘过当前网页时，弹幕输入框上方说明原因，一键开启网页互动。
+- **登录时设备已满** — 设备数已满时，登录页列出全部设备，移除一台即可继续登录。
+- **小队招募** — 新账号可立即发布招募，进行中的招募可续期且位置不变。
+- **零钱状态** — 失败、暂未开放和解锁页面说明发生了什么、下一步怎么做。
+- **窄侧栏** — 菜单、按钮、卡片、在看条与网页弹幕在 320px 和矮窗口下排版整齐，弹幕互不重叠。
+
 ## v0.1.0
 
 ### What's new

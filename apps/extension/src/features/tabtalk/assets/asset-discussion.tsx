@@ -8,6 +8,7 @@ import { ChevronDown, Copy, Info, MessageSquarePlus, Star } from 'lucide-react';
 import { FitAddress } from '@tabtalk/ui/address-copy';
 import { Menu, MenuContent, MenuItem, MenuTrigger } from '@tabtalk/ui/menu';
 import { Tooltip } from '@tabtalk/ui/tooltip';
+import { VisuallyHidden } from '@tabtalk/ui/visually-hidden';
 import { personFor } from '../../../domain/account/model';
 import { relatedMessages, viewingKey, type Viewing } from '../../../domain/assets/model';
 import { firstSharer, viewAsset } from '../../../domain/annotations/social';
@@ -102,7 +103,7 @@ export function AssetDiscussion({ c, asset, onJump }: { c: TabtalkController; as
       <div className={s.names}>
         <h2><TokenName c={c} view={view} /></h2>
         <div className={s.meta}>{view.kind === 'asset'
-          ? <>{view.chain && <span>{view.chain}</span>}{chains.length > 1 && <ChainPicker c={c} assets={chains} current={tabAsset!} onPick={pick => { void live.command('page-chain', { asset: pick }).then(() => { const next = roomKeyForAsset(pick); if (next) openRoom(c, next); }, () => {}); }} />}{view.chain && address && <span aria-hidden="true">·</span>}{address && <Tooltip content={t('extension.copy.copyContractAddress')}><button type="button" className={s.address} aria-label={t('extension.copy.copyContractAddress')} onClick={() => void c.copy(address)}><FitAddress address={address} /><Copy size={12} aria-hidden="true" /></button></Tooltip>}</>
+          ? <>{view.chain && <span>{view.chain}</span>}{chains.length > 1 && <ChainPicker c={c} assets={chains} current={tabAsset!} onPick={pick => { void live.command('page-chain', { asset: pick }).then(() => { const next = roomKeyForAsset(pick); if (next) openRoom(c, next); }, () => {}); }} />}{view.chain && address && <span aria-hidden="true">·</span>}{address && <Tooltip content={t('extension.copy.copyContractAddress')}><button type="button" className={s.address} onClick={() => void c.copy(address)}><VisuallyHidden>{t('extension.copy.copyContractAddress')}</VisuallyHidden><span aria-hidden="true" style={{ display: 'contents' }}><FitAddress address={address} /></span><Copy size={12} aria-hidden="true" /></button></Tooltip>}</>
           : <span>{site?.name ?? view.source}</span>}</div>
       </div>
     </header>

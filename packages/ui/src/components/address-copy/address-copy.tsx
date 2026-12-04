@@ -6,6 +6,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { clsx } from "clsx";
 import { motionPresets } from "@tabtalk/design/motion";
 import { Tooltip } from "../tooltip";
+import { VisuallyHidden } from "../visually-hidden";
 import { useMotionPolicy } from "../../hooks/use-motion-policy";
 import { FitAddress } from "./fit-address";
 import styles from "./address-copy.module.css";
@@ -40,8 +41,10 @@ export function AddressCopy({ address, label, ariaLabel, icon, onCopy, className
   }
   const transition = reduced ? motionPresets.reduced : motionPresets.feedback;
   return <Tooltip content={label}>
-    <button type="button" className={clsx(styles.address, className)} data-slot="address-copy" data-copied={copied || undefined} aria-label={ariaLabel} onClick={() => void copy()}>
-      {icon}<code><FitAddress address={address} /></code>
+    <button type="button" className={clsx(styles.address, className)} data-slot="address-copy" data-copied={copied || undefined} onClick={() => void copy()}>
+      {/* Named by hidden text rather than aria-label: what shows is a mark and a possibly shortened address, never a label to speak. */}
+      <VisuallyHidden>{ariaLabel}</VisuallyHidden>
+      {icon && <span aria-hidden="true" style={{ display: "contents" }}>{icon}</span>}<code aria-hidden="true"><FitAddress address={address} /></code>
       <span className={styles.glyph} aria-hidden="true"><AnimatePresence initial={false} mode="popLayout">
         {copied
           ? <motion.svg key="check" viewBox="0 0 24 24" width={12} height={12} initial={{ opacity: 0, scale: .8 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }} transition={transition}>

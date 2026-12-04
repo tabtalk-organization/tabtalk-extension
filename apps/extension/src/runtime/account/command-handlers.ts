@@ -81,17 +81,37 @@ export async function accountCreateCommand(this: RuntimeCommands, command: Paylo
   auth.pendingIdentity = deriveIdentity(auth.mnemonic);
   try {
     // Sign-in learns here, before the PIN step, whether the account exists and still has room for a device.
-    if (login) await attempt.wait(runtime.api.request('accounts.lookup', { secretKey: auth.pendingIdentity.secretKey, signal: attempt.signal }));
+    if (login) {
+      const { devices } = await attempt.wait(runtime.api.request('accounts.lookup', { secretKey: auth.pendingIdentity.secretKey, signal: attempt.signal }));
+      // Every slot is taken: the sign-in page lists them so the phrase can free one, and stays where it is.
+      if (devices) { forgetSetup(this); return { devices }; }
+    }
   } catch (error) {
     attempt.check();
-    if (login && error instanceof ApiError && ['ACCOUNT_NOT_FOUND', 'DEVICE_LIMIT'].includes(error.code)) {
+    if (login && error instanceof ApiError && error.code === 'ACCOUNT_NOT_FOUND') {
       forgetSetup(this);
-      if (error.code === 'ACCOUNT_NOT_FOUND') throw commandError(error.code, 'extension.runtime.notTabtalkAccount');
+      throw commandError(error.code, 'extension.runtime.notTabtalkAccount');
     }
     throw error;
   }
   auth.authMode = login ? 'login' : 'create';
   runtime.state.setup = 'password'; runtime.emit();
+  return undefined;
+}
+
+/**
+ * Frees a device slot from the sign-in page when every slot is taken. The typed phrase signs the removal, so it works when no
+ * signed-in device is left (old browsers reset or gone); the phrase already controls the account.
+ */
+export async function loginDeviceRemoveCommand(this: RuntimeCommands, command: Payload<'login-device-remove'>) {
+  const runtime = this.runtime, auth = runtime.auth;
+  const attempt = auth.authenticationScope();
+  attempt.check();
+  if (auth.session) throw commandError('LOGIN_CHANGED', 'extension.runtime.loginChanged');
+  const mnemonic = normalizeMnemonic(command.payload.words.filter((word): word is string => typeof word === 'string'));
+  if (!isValidMnemonic(mnemonic)) throw commandError('INVALID_MNEMONIC', 'extension.runtime.invalidMnemonic');
+  const { secretKey } = deriveIdentity(mnemonic);
+  await attempt.wait(runtime.api.request('devices.remove', { params: { id: text(command.payload.id) }, secretKey, signal: attempt.signal }));
 }
 
 /**
@@ -273,6 +293,7 @@ export const accountHandlers = {
   'mnemonic-reveal': mnemonicRevealCommand,
   'devices': devicesCommand,
   'device-remove': deviceRemoveCommand,
+  'login-device-remove': loginDeviceRemoveCommand,
   'identity-approve': identityApproveCommand,
   'logout': logoutCommand,
   'reconnect': reconnectCommand,

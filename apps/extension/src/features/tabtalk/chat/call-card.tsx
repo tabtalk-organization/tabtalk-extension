@@ -1,5 +1,5 @@
 'use client';
-import { useTranslations } from 'use-intl';
+import { useLocale, useTranslations } from 'use-intl';
 import { Megaphone, ArrowUpRight } from 'lucide-react';
 import { Button } from '@tabtalk/ui/button';
 import type { Viewing } from '../../../domain/assets/model';
@@ -32,6 +32,7 @@ export function CallLabel({ c, message }: { c: TabtalkController; message: Messa
  */
 export function CallCard({ c, message, view }: { c: TabtalkController; message: Message; view: Viewing }) {
   const t = useTranslations();
+  const locale = useLocale();
   const self = message.author === c.data.self;
   const arrived = c.people.filter(person => person.id !== message.author && person.id !== c.data.self && (person.presence === 'active' || person.presence === 'away'))
     .filter(person => { const there = c.data.views.find(item => item.id === person.viewing); return there && reachedCall(view, there); });
@@ -42,7 +43,7 @@ export function CallCard({ c, message, view }: { c: TabtalkController; message: 
     <AssetCard view={view} onOpen={() => c.selectAsset(view.id)} />
     {foot && <div className={s.foot}>
       {arrived.length > 0
-        ? <span className={s.arrived} title={arrived.map(person => person.name).join('、')}>
+        ? <span className={s.arrived} title={new Intl.ListFormat(locale).format(arrived.map(person => person.name))}>
           <span className={s.faces} aria-hidden="true">{arrived.slice(0, 3).map(person => <PersonAvatar key={person.id} person={{ ...person, presence: undefined }} size="xs" />)}</span>
           {t('extension.member.callArrived', { count: arrived.length })}
         </span>

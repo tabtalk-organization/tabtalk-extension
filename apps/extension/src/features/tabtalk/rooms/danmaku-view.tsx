@@ -226,7 +226,7 @@ function LineLike({ c, message, self }: { c: TabtalkController; message: RoomMes
   if (self) return count ? <span className={d.like} data-count="" role="img" aria-label={label}>{body}</span> : null;
   const toggle = () => { setPressed(true); void c.live.command('room-like', { key: message.key, id: message.id, liked: !liked }).catch(error => c.setNotice(errorMessage(error))); };
   return <Tooltip content={liked ? t('extension.room.unlike') : label}>
-    <button type="button" className={d.like} data-count={count ? '' : undefined} aria-pressed={liked} aria-label={liked ? t('extension.room.unlike') : t('extension.room.like')} onClick={toggle}>{body}</button>
+    <button type="button" className={d.like} data-count={count ? '' : undefined} aria-pressed={liked} aria-label={label} onClick={toggle}>{body}</button>
   </Tooltip>;
 }
 /** Six sparks 12px out, the first straight up. */
@@ -236,11 +236,14 @@ type TipGroups = NonNullable<RoomMessage['tips']>;
 /** Everyone who tipped the line across its 30-second groups, names folded into "and N others", and the total. */
 function useTippers(c: TabtalkController, tips: TipGroups) {
   const t = useTranslations();
+  const locale = useLocale();
   const known = roomKnownPeople(c);
   const ids = [...new Set(tips.flatMap(group => group.accountIds))];
   const people = ids.map(id => known.find(person => person.id === id) ?? { id, nickname: '', avatarId: null, wallet: null });
   const names = people.map(person => person.id === c.data.self ? t('extension.page.you') : roomPerson(c, person, t('common.member')).name);
-  const label = names.length > 2 ? t('extension.wallet.tipPeople', { names: names.slice(0, 2).join('、'), count: names.length }) : names.join('、');
+  // "Kenji and Zed" for two; past two, the first two in a short list ("Kenji, Zed" / "Kenji、Zed") and the count.
+  const label = names.length > 2 ? t('extension.wallet.tipPeople', { names: new Intl.ListFormat(locale, { style: 'narrow' }).format(names.slice(0, 2)), count: names.length })
+    : new Intl.ListFormat(locale).format(names);
   const total = tips.reduce((sum, group) => sum + BigInt(group.amount), 0n).toString();
   return { label, total };
 }
@@ -252,7 +255,7 @@ function TipNote({ c, tips }: { c: TabtalkController; tips: TipGroups }) {
   const { label, total } = useTippers(c, tips);
   return <motion.div className={d.tipNote} initial={reduced ? false : { opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} transition={{ type: 'spring', stiffness: 520, damping: 30 }}>
     <motion.span key={total} className={d.tipCoin} initial={reduced ? false : { scale: 1.35, rotate: -18 }} animate={{ scale: 1, rotate: 0 }} transition={{ type: 'spring', stiffness: 520, damping: 18 }}><HandCoins aria-hidden="true" /></motion.span>
-    <Swap k={label}><span>{label}</span></Swap><span>{t('extension.wallet.tipped')}</span><b><TabsAmount value={total} /></b>
+    <Swap k={label} className={d.tippers}><span>{label}</span></Swap><span>{t('extension.wallet.tipped')}</span><b><TabsAmount value={total} /></b>
   </motion.div>;
 }
 

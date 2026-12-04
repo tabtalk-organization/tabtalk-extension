@@ -47,6 +47,7 @@ async function fixture(t) {
     './amount': { TabsAmount: () => null },
     '@tabtalk/shared/navigation': { shortAddress: value => value.slice(0, 8) },
     // The fitted address measures its box in a browser; here it shows the short form, as a narrow panel would.
+    '@tabtalk/ui/visually-hidden': { VisuallyHidden: ({ children }) => h('span', { 'data-visually-hidden': '' }, children) },
     '@tabtalk/ui/address-copy': { FitAddress: ({ address }) => h('span', null, address.slice(0, 8)) },
     './payment-sheet': { TABS: {} }, './packet': { PacketDetail: () => null },
     './recovery': { WalletRecoveryList: () => null }, './recovery-state': { recordLabels: {} },

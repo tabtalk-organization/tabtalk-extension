@@ -8,6 +8,7 @@ import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, Check, ChevronRight, Copy,
 import { Button, IconButton } from '@tabtalk/ui/button';
 import { Input, PinInput } from '@tabtalk/ui/field';
 import { InlineFeedback } from '@tabtalk/ui/inline-feedback';
+import { VisuallyHidden } from '@tabtalk/ui/visually-hidden';
 import { QRCodeSVG } from 'qrcode.react';
 import { SettingGroup, SettingItem } from '../settings/setting-rows';
 import type { TabtalkController } from '../app/use-tabtalk';
@@ -33,8 +34,8 @@ function ManualCopy({ value }: { value: string | undefined }) {
 }
 function AddressChip({ c, address }: { c: TabtalkController; address: string }) {
   const t = useTranslations(), [copied, copy, failedValue] = useCopied(c);
-  return <><button type="button" className={s.addressChip} data-copied={copied || undefined} title={address} aria-label={t('extension.wallet.copyAddress')} onClick={() => copy(address)}>
-    <FitAddress address={address} /><Swap k={copied ? 'ok' : 'copy'}>{copied ? <Check /> : <Copy />}</Swap>
+  return <><button type="button" className={s.addressChip} data-copied={copied || undefined} title={address} onClick={() => copy(address)}>
+    <VisuallyHidden>{t('extension.wallet.copyAddress')}</VisuallyHidden><span aria-hidden="true" style={{ display: 'contents' }}><FitAddress address={address} /></span><Swap k={copied ? 'ok' : 'copy'}>{copied ? <Check /> : <Copy />}</Swap>
   </button><ManualCopy value={failedValue} /></>;
 }
 
@@ -55,8 +56,8 @@ export function WalletHome({ c }: { c: TabtalkController }) {
   if (wallet.availability === 'locked') return <><WalletUnlock c={c} /><WalletRecoveryList c={c} /></>;
   const hidden = wallet.preferences.hideAmounts, ready = wallet.availability === 'ready';
   const pending = wallet.payment && !['confirmed', 'expired', 'failed'].includes(wallet.payment.phase) && <button type="button" className={s.pendingRow} onClick={() => openPayment(wallet.payment!.id)}><Pending /><span>{t('extension.wallet.pending')}</span><ChevronRight size={16} /></button>;
-  // Closed, the page holds only what is still settling; once that resolves there is nothing left to show.
-  if (wallet.availability === 'closed') return pending || wallet.recovery?.items.length ? <div className={s.page}>{pending}<WalletRecoveryList c={c} /></div> : <div className={s.empty}><Wallet /><p>{t('extension.wallet.closed')}</p></div>;
+  // Closed, the page holds only what is still settling, under one line saying why the rest is gone; once that resolves there is nothing left to show.
+  if (wallet.availability === 'closed') return pending || wallet.recovery?.items.length ? <div className={s.page}><p className={s.note} role="status">{t('extension.wallet.closedSettling')}</p>{pending}<WalletRecoveryList c={c} /></div> : <div className={s.empty}><Wallet /><p>{t('extension.wallet.closed')}</p></div>;
   return <div className={s.page}>
     <div className={s.balance}>
       <IconButton size="sm" variant="quiet" className={s.icon} label={t(hidden ? 'extension.wallet.show' : 'extension.wallet.hide')} onClick={() => void c.run('wallet-preferences', { hideAmounts: !hidden })}><Swap k={String(hidden)}>{hidden ? <Eye size={18} /> : <EyeOff size={18} />}</Swap></IconButton>
@@ -77,9 +78,16 @@ export function WalletHome({ c }: { c: TabtalkController }) {
     <WalletRecoveryList c={c} />
   </div>;
 }
+/** The wallet on this device opens with the local password: why it is asked, what to do if it is forgotten, and six digits open it at once, as the payment pad does. */
 function WalletUnlock({ c }: { c: TabtalkController }) {
-  const t = useTranslations(), [password, setPassword] = useState(''), [busy, setBusy] = useState(false);
-  return <div className={s.page}><h2>{t('extension.wallet.password')}</h2><PinInput outlined value={password} onValueChange={setPassword} aria-label={t('extension.wallet.password')} autoComplete="off" /><Button variant="primary" loading={busy} disabled={password.length !== PIN_LENGTH} onClick={() => { if (busy) return; setBusy(true); void c.run('wallet-unlock', { password }).finally(() => { setPassword(''); setBusy(false); }); }}>{t('common.confirm')}</Button></div>;
+  const t = useTranslations(), locale = useLocale(), [password, setPassword] = useState(''), [busy, setBusy] = useState(false);
+  const unlock = (value: string) => { if (busy || value.length !== PIN_LENGTH) return; setBusy(true); void c.run('wallet-unlock', { password: value }).finally(() => { setPassword(''); setBusy(false); }); };
+  return <div className={s.page}>
+    <h2>{t('extension.wallet.password')}</h2>
+    <p className={s.note}>{t('extension.wallet.unlockHint')}{locale.startsWith('zh') ? '' : ' '}{t('extension.copy.passwordHelp')}</p>
+    <PinInput outlined value={password} onValueChange={value => { setPassword(value); unlock(value); }} aria-label={t('extension.wallet.password')} autoComplete="off" />
+    <Button variant="primary" loading={busy} disabled={password.length !== PIN_LENGTH} onClick={() => unlock(password)}>{t('common.confirm')}</Button>
+  </div>;
 }
 export function WalletReceive({ c }: { c: TabtalkController }) {
   const t = useTranslations(), command = c.live.command, address = c.live.state.wallet?.address;

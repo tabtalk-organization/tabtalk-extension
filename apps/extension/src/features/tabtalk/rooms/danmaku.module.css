@@ -19,6 +19,11 @@
 .messageHead { display:flex; align-items:center; gap:6px; height:18px; margin-bottom:3px; }
 .messageHead > b { min-width:0; overflow:hidden; color:var(--ui-text-secondary); font-size:var(--ui-type-footnote); line-height:18px; font-weight:500; text-overflow:ellipsis; white-space:nowrap; }
 .tipNote { display:flex; align-items:center; gap:4px; height:18px; margin-top:4px; color:var(--ui-text-secondary); font-size:var(--ui-type-footnote); line-height:18px; }
+/* One line: the names give way (ellipsis) so "tipped 30 TABS" never wraps. */
+.tipNote > * { flex:none; white-space:nowrap; }
+.tipNote > .tippers { flex:0 1 auto; min-width:0; grid-template-columns:minmax(0, 1fr); }
+.tippers > span { min-width:0; overflow:hidden; }
+.tippers > span > span { min-width:0; overflow:hidden; text-overflow:ellipsis; }
 .tipCoin { display:inline-flex; margin-right:1px; color:var(--ui-ink-accent); }
 .tipCoin svg { width:13px; height:13px; stroke-width:2; }
 .tipNote b { color:var(--ui-ink-accent); font-weight:600; font-variant-numeric:tabular-nums; }

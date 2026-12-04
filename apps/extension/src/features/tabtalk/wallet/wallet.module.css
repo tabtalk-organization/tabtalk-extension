@@ -31,7 +31,7 @@
 .receive h2 { font-size:var(--ui-type-title); font-weight:600; text-align:center; }
 .qr { --qr-paper:#fff; padding:8px; border-radius:var(--ui-radius-l); corner-shape:var(--ui-corner-shape); background:var(--qr-paper); }
 .qr svg { display:block; max-width:100%; height:auto; }
-.fullAddress { margin:0; font:400 var(--ui-type-footnote)/20px var(--ui-font-mono); color:var(--ui-text-secondary); overflow-wrap:anywhere; text-align:center; }
+.fullAddress { margin:0; font:400 var(--ui-type-footnote)/20px var(--ui-font-mono); color:var(--ui-text-secondary); word-break:break-all; text-wrap:balance; text-align:center; }
 .segment { display:flex; padding:3px; gap:3px; border-radius:var(--ui-radius-m); corner-shape:var(--ui-corner-shape); background:var(--ui-control-surface); }
 .segment button { flex:1; min-width:0; min-height:34px; padding:6px; border:0; border-radius:calc(var(--ui-radius-m) - 3px); corner-shape:var(--ui-corner-shape); background:transparent; color:var(--ui-text-secondary); font:inherit; font-size:var(--ui-type-callout); cursor:pointer; transition:background-color .18s,color .18s; }
 .segment button:is([aria-pressed=true],[aria-checked=true]) { background:var(--ui-canvas); color:var(--ui-text-primary); }

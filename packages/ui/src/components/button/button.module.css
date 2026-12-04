@@ -38,7 +38,7 @@
 /* Fixed outer geometry. Feedback stays inside the existing control surface. */
 .button::after { content: ""; position: absolute; inset: 0; border-radius:inherit; corner-shape: inherit; pointer-events: none; background: color-mix(in srgb, currentColor 8%, transparent); opacity: 0; transition: opacity .16s; }
 .button:not(:disabled):not([aria-disabled="true"]):active::after { opacity: 1; }
-.buttonContent { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-width: 0; overflow-wrap: anywhere; transition: transform .16s cubic-bezier(.22, 1, .36, 1); }
+.buttonContent { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-width: 0; overflow-wrap: break-word; transition: transform .16s cubic-bezier(.22, 1, .36, 1); }
 .button:not(:disabled):not([aria-disabled="true"]):active .buttonContent { transform: translateY(.5px); }
 .button[data-loading] .buttonContent { opacity: 0; }
 .icon { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }

@@ -2,14 +2,14 @@
 import { SECOND_MS } from '@tabtalk/shared/units';
 import { VisuallyHidden } from '@tabtalk/ui/visually-hidden';
 import { NICKNAME_LENGTH, PIN_LENGTH } from '@tabtalk/shared/rules/accounts';
-import { message as uiMessage,type TextValue,failureText } from '@tabtalk/i18n';
+import { localeOrEnglish,pastTime,message as uiMessage,type TextValue,failureText } from '@tabtalk/i18n';
 import { ENGLISH_WORDS } from '@tabtalk/shared/identity';
 import { useTranslations } from 'use-intl';
 import { Count, Roll } from '../ui/motion-details';
 import { Band, MarkLogo, WaitNote, useSlow } from '../ui/wait';
 import type { SignupPhase } from '../../../runtime/composition/runtime-state';
 import { useEffect, useLayoutEffect, useRef, useState, type ClipboardEvent, type KeyboardEvent, type ReactNode } from 'react';
-import { ArrowLeft, Check, Copy, Eye, ShieldAlert, Users, WifiOff, X } from 'lucide-react';
+import { ArrowLeft, Check, Copy, Eye, Laptop, ShieldAlert, Users, WifiOff, X } from 'lucide-react';
 import { useReducedMotion } from 'motion/react';
 import { avatarPath, type DefaultAvatarName } from '@tabtalk/shared/person-avatars';
 import { Button } from '@tabtalk/ui/button';
@@ -22,6 +22,8 @@ import { AppearanceSetting } from '../settings/appearance';
 import { characterLength } from '../../../domain/chat/model';
 import { useText, useTextState } from '../ui/text';
 import type { TabtalkController } from '../app/use-tabtalk';
+import type { Device } from '../../../runtime/account/device-dto';
+import { SettingGroup, settingRows as r } from '../settings/setting-rows';
 import edge from '../feedback/edge-states.module.css';
 import o from './onboarding.module.css';
 
@@ -353,6 +355,7 @@ function ConfirmPhrase({ c }: { c: TabtalkController }) {
 /**
  * Sign in with recovery phrase. A valid phrase with no account (never registered, or deleted) keeps its words and turns the same button into
  * Create an account with this phrase, with one line on what that phrase becomes; changing any word goes back to sign-in.
+ * An account on every device slot lists its devices under the words; removing one signs in straight away.
  */
 function RestorePhrase({ c }: { c: TabtalkController }) {
   const t = useTranslations();
@@ -360,9 +363,11 @@ function RestorePhrase({ c }: { c: TabtalkController }) {
   const [phrase, setPhrase] = useState<string[]>(() => Array(12).fill(''));
   const [error, setError] = useState<TextValue>('');
   const [unclaimed, setUnclaimed] = useState(false);
+  const [full, setFull] = useState<Device[]>();
+  const [removing, setRemoving] = useState<string>();
   const filled = phrase.filter(word => words.has(word.trim().toLowerCase())).length;
   const valid = filled === 12;
-  function edit(change: (old: string[]) => string[]) { setPhrase(change); setError(''); setUnclaimed(false); }
+  function edit(change: (old: string[]) => string[]) { setPhrase(change); setError(''); setUnclaimed(false); setFull(undefined); }
   function paste(index: number, event: ClipboardEvent<HTMLInputElement>) {
     const pasted = event.clipboardData.getData('text').trim().toLowerCase().split(/\s+/);
     if (pasted.length < 2) return;
@@ -372,11 +377,20 @@ function RestorePhrase({ c }: { c: TabtalkController }) {
   async function submit() {
     if (!valid || c.authBusy) return;
     setError('');
-    try { await (unclaimed ? c.importAccount(phrase) : c.restoreAccount(phrase)); }
-    catch (cause) {
+    try {
+      if (unclaimed) await c.importAccount(phrase);
+      else setFull((await c.restoreAccount(phrase))?.devices);
+    } catch (cause) {
       if (!unclaimed && cause && typeof cause === 'object' && 'code' in cause && cause.code === 'ACCOUNT_NOT_FOUND') { setUnclaimed(true); return; }
       setError(failureText(cause));
     }
+  }
+  async function remove(device: Device) {
+    if (c.authBusy) return;
+    setError(''); setRemoving(device.id);
+    try { setFull((await c.removeLoginDevice(phrase, device.id))?.devices); }
+    catch (cause) { setError(failureText(cause)); }
+    finally { setRemoving(undefined); }
   }
   const action = unclaimed ? t('extension.copy.createWithPhrase') : t('extension.copy.signIn');
   return <Step title={t('extension.copy.restoreTitle')} lead={t('extension.copy.restoreHint')} help={{ label: t('extension.copy.restorePasteHint'), content: t('extension.copy.restorePasteHint') }} onSubmit={() => void submit()} footer={<Button type="submit" variant="primary" size="lg" loading={c.authBusy} loadingLabel={unclaimed ? t('common.working') : t('extension.copy.signingIn')} disabled={!valid}><Roll k={action}>{action}</Roll></Button>}>
@@ -390,6 +404,16 @@ function RestorePhrase({ c }: { c: TabtalkController }) {
     {unclaimed && <div className={o.warning} role="status"><ShieldAlert size={16} aria-hidden="true" /><p>{t('extension.copy.phraseNoAccount')}</p>
       <HelpTip label={t('extension.copy.phraseSafety')} content={t('extension.copy.importRisk')} className={o.help} />
     </div>}
+    {full && <>
+      <div className={o.warning} role="status"><Laptop size={16} aria-hidden="true" /><p>{t('extension.dynamic.devicesFull', { count: full.length })}</p></div>
+      <SettingGroup label={t('extension.copy.devices')}>
+        {full.map(device => <div key={device.id} className={r.row}>
+          <span className={r.icon} aria-hidden="true"><Laptop size={16} /></span>
+          <span className={r.text}><strong>{device.label}</strong><small>{t('extension.dynamic.deviceAdded', { date: pastTime(device.createdAt, localeOrEnglish(c.locale), c.now) })}</small></span>
+          <Button size="sm" loading={removing === device.id} loadingLabel={t('common.working')} disabled={c.authBusy} aria-label={`${t('extension.copy.removeAndSignIn')} ${device.label}`} onClick={() => void remove(device)}>{t('extension.copy.removeAndSignIn')}</Button>
+        </div>)}
+      </SettingGroup>
+    </>}
     {error && <p className={edge.error} role="alert">{text(error)}</p>}
   </Step>;
 }

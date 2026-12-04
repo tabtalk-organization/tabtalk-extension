@@ -8,7 +8,7 @@ import { useAppearance } from '../settings/appearance';
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { AlertDialog } from '@tabtalk/ui/dialog';
 import { Toaster, toast } from '@tabtalk/ui/toast';
-import { ImageEditor } from '../media/image-editor';
+import { ImageEditor, preloadImageEditor } from '../media/image-editor-lazy';
 import { useTabtalk, type TabtalkProps } from './use-tabtalk';
 import { PersonCard } from '../account/person-card';
 import { PaymentSheet, usePaymentSession } from '../wallet/payment-sheet';
@@ -18,6 +18,7 @@ import { AllSitesSheet, GrantSheet, SitePicker } from '../settings/access-sheet'
 import { ReadSheet } from '../settings/privacy';
 import { Chat } from '../chat/chat';
 import { InviteSheet, RoomPersonSheet } from '../rooms/danmaku-view';
+import { DanmakuSheet } from '../rooms/danmaku-sheet';
 import { openRoom } from '../rooms/rooms';
 import { Onboarding, onboardingBack, onboardingScreens } from '../account/onboarding';
 const Panels = lazy(() => import('./panels').then(module => ({ default: module.Panels })));
@@ -89,6 +90,8 @@ function TabtalkSession(props: TabtalkProps) {
   const origin = jumpOrigin?.teamId === c.current ? jumpOrigin : undefined;
   // Account setup owns the whole panel, including the moment a restored account becomes signed in.
   const onboarding = c.working || onboardingScreens.includes(c.screen);
+  // The image viewer is fetched once the chat is up and the panel is idle, so the first image opens at once.
+  useEffect(() => { if (onboarding) return; const id = requestIdleCallback(preloadImageEditor, { timeout: 3000 }); return () => cancelIdleCallback(id); }, [onboarding]);
   // The first-run tour waits for a squad chat with nothing else open on it, once per account on this device. It saves `toured` as soon as
   // it shows, so `tourTeam` keeps that run on screen; leaving the chat ends the run, and coming back does not start it over.
   const tourFits = Boolean(c.live.state.authenticated) && !onboarding && !noKnownTeam && c.screen === 'chat' && c.team.joined && !c.team.readonly && !c.personId && !c.confirmation && !c.image;
@@ -111,6 +114,7 @@ function TabtalkSession(props: TabtalkProps) {
     <AlertDialog confirmLabel={text(c.confirmation?.action) || t('common.confirm')} tone={c.confirmation?.danger ? 'danger' : undefined} cancelLabel={t('common.cancel')} placement="bottom" boundarySelector="[data-tabtalk-app]" open={Boolean(c.confirmation)} title={text(c.confirmation?.title)} description={text(c.confirmation?.description)} onOpenChange={open => { if (!open) c.setConfirmation(undefined); }} pending={confirmBusy} error={confirmFailure?.target === c.confirmation ? text(confirmFailure?.message) : undefined} onConfirm={async () => { if (confirmBusy || !c.confirmation) return; const target = c.confirmation; setConfirmBusy(true); setConfirmFailure(undefined); try { await target.confirm(); c.setConfirmation(undefined); } catch (error) { setConfirmFailure({ target, message: failureText(error) }); } finally { setConfirmBusy(false); } }} />
     {c.personId && <PersonCard key={c.personId} c={c} />}
     <PaymentSheet c={c} />
+    <DanmakuSheet c={c} />
     <RoomPersonSheet c={c} />
     <InviteSheet c={c} />
     <SitePicker c={c} />

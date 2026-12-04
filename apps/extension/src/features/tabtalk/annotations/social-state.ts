@@ -10,6 +10,7 @@ import { useLayoutEffect, useMemo, useSyncExternalStore, type ReactNode } from '
  * - `allSites`: the sheet before Chrome's All sites prompt.
  * - `read`: the Privacy & data drawer for one feature.
  * - `settingsTab`: the Page interaction feature card open on its page (danmaku, signal or Shared drawings); none open when unset.
+ * - `danmaku`: the token whose danmaku sheet is up over the chat; it keeps that token while open, even if the tab moves on.
  * - `people`: the token Watching shows (else the danmaku view's token). `roomPerson`: the card of someone met in danmaku. `invite`: choosing a team to invite that person to.
  */
 type SocialUi = {
@@ -20,6 +21,7 @@ type SocialUi = {
   allSites?: boolean;
   read?: ReadKey;
   settingsTab?: SettingsTab;
+  danmaku?: string;
   people?: string;
   roomPerson?: string;
   roomPersonMessage?: string;

@@ -23,6 +23,6 @@
     "./fonts": "./fonts.ts"
   },
   "dependencies": {
-    "motion": "14.6.0"
+    "motion": "14.14.0"
   }
 }

@@ -1,5 +1,5 @@
 import { DAY_MS, MINUTE_MS, SECOND_MS } from '../units.ts';
-/** Milliseconds of account age; gates recruitment, reporting and danmaku pacing. */
+/** Milliseconds of account age; gates report folding, room packet claims, squad activity scoring and danmaku pacing. */
 export const NEW_ACCOUNT_MS = DAY_MS;
 /** Milliseconds between new-account sends; paces danmaku. */
 export const NEW_ACCOUNT_ROOM_SLOW_MS = 15_000;
@@ -21,8 +21,6 @@ export const TAG_COUNT = 5;
 export const TAG_LENGTH = 12;
 /** Graphemes; caps device labels. */
 export const DEVICE_LABEL_LENGTH = 40;
-/** Days of account age; qualifies squad activity scoring. */
-export const TEAM_ACTIVITY_ACCOUNT_AGE_DAYS = 3;
 /** Decimal digits; sizes the local unlock password. */
 export const PIN_LENGTH = 6;
 /** Seconds without input; marks the account device idle. */

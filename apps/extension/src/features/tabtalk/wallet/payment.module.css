@@ -49,7 +49,8 @@
 .facts dt { flex:none; font-size:var(--ui-type-callout); color:var(--ui-text-secondary); }
 .facts dd { min-width:0; margin:0; font-size:var(--ui-type-callout); font-weight:500; text-align:right; }
 .facts > [data-stack] { flex-direction:column; align-items:stretch; gap:4px; padding:10px 14px; }
-.facts > [data-stack] dd { text-align:left; overflow-wrap:anywhere; }
+/* A full address breaks into even lines (21 + 21), never a line with one character left over, so it can be checked in halves. */
+.facts > [data-stack] dd { text-align:left; word-break:break-all; text-wrap:balance; }
 .pin { display:flex; flex-direction:column; align-items:stretch; gap:10px; }
 .pin > span { font-size:var(--ui-type-footnote); color:var(--ui-text-secondary); text-align:center; }
 .error[data-busy] { color:var(--ui-text-secondary); }

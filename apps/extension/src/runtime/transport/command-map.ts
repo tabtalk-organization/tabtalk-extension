@@ -75,7 +75,7 @@ export const commandPayloads = {
   'image-session-update': strictObject({ id: text, expectedRevision: integer, document: imageDocument }),
   'image-session-save': strictObject({ id: text, expectedRevision: integer, src: text }), 'image-session-cancel': strictObject({ id: text, expectedRevision: integer }),
   snapshot: empty, 'account-generate': empty, 'account-discard': empty, 'signup-cancel': empty, 'account-create': empty,
-  'account-login': strictObject({ words: denseArray(text) }), 'account-import': strictObject({ words: denseArray(text) }), 'password-set': strictObject({ password: text }),
+  'account-login': strictObject({ words: denseArray(text) }), 'login-device-remove': strictObject({ words: denseArray(text), id: text }), 'account-import': strictObject({ words: denseArray(text) }), 'password-set': strictObject({ password: text }),
   'mnemonic-reveal': strictObject({ password: text }), 'device-remove': strictObject({ id: text, password: text }),
   'delete-account': strictObject({ password: text }), 'identity-approve': strictObject(team), devices: empty, logout: empty, reconnect: empty,
   profile: strictObject({ name: optionalText, bio: optionalText, tags: Type.Optional(profileTags) }),
@@ -154,7 +154,7 @@ type Results = {
   team: { done: true }; retention: { done: true }; dissolve: { done: true }; leave: { done: true }; remove: { done: true }; unban: { done: true }; recruitment: { done: true }; apply: { done: true }; 'cancel-application': { done: true }; decide: { done: true }; transfer: { done: true }; 'team-preferences': { done: true };
   edit: { done: true }; avatar: { done: true }; 'remove-avatar': { done: true }; recall: { done: true };
   lobby: LobbyPaging | undefined; 'lobby-more': LobbyPaging | undefined; 'lobby-close': void;
-  snapshot: RuntimeState; 'account-generate': { words: string[] }; 'mnemonic-reveal': { words: string[] }; devices: ApiResult<'devices.list'>;
+  snapshot: RuntimeState; 'account-generate': { words: string[] }; 'account-login': { devices?: ApiResult<'accounts.lookup'>['devices'] } | undefined; 'mnemonic-reveal': { words: string[] }; devices: ApiResult<'devices.list'>;
   create: ApiResult<'teams.create'>; join: ApiResult<'invites.join'>; invitation: RuntimeState['invitations'][string] | undefined;
   'invite-preview': ApiResult<'invites.preview'> & { invite: string }; 'invite-options': ApiResult<'invites.options'>; 'invite-send': ApiResult<'invites.send'>;
   'invite-accept': ApiResult<'invites.accept'>; 'invite-ignore': ApiResult<'invites.ignore'>; 'invite-list': ApiResult<'invites.list'>;

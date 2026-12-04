@@ -25,13 +25,13 @@ async function fixture(t, { lateScreen = false } = {}) {
   const modules = {
     react: React, 'react/jsx-runtime': require('react/jsx-runtime'),
     'use-intl': { useTranslations: () => translate },
-    '@tabtalk/i18n': { errorMessage: error => error.message, message: key => key, failureText: (error, fallback = 'common.error') => error instanceof Error ? error.message : fallback },
+    '@tabtalk/i18n': { errorMessage: error => error.message, message: key => key, failureText: (error, fallback = 'common.error') => error instanceof Error ? error.message : fallback, localeOrEnglish: locale => locale, pastTime: at => String(at) },
     '@tabtalk/shared/identity': { ENGLISH_WORDS: phrase },
     '@tabtalk/shared/units': require('@tabtalk/shared/units'),
     '@tabtalk/shared/rules/accounts': require('@tabtalk/shared/rules/accounts'),
     '@tabtalk/shared/person-avatars': { avatarPath: name => name },
     'motion/react': { useReducedMotion: () => true },
-    'lucide-react': Object.fromEntries(['ArrowLeft', 'Check', 'Copy', 'Eye', 'ShieldAlert', 'Users', 'WifiOff', 'X'].map(name => [name, noop])),
+    'lucide-react': Object.fromEntries(['ArrowLeft', 'Check', 'Copy', 'Eye', 'Laptop', 'ShieldAlert', 'Users', 'WifiOff', 'X'].map(name => [name, noop])),
     '@tabtalk/ui/visually-hidden': { VisuallyHidden: ({ children }) => children },
     '@tabtalk/ui/button': { Button: ({ children, onClick, disabled }) => h('button', { onClick, disabled }, children) },
     '@tabtalk/ui/tooltip': { HelpTip: noop },
@@ -40,6 +40,7 @@ async function fixture(t, { lateScreen = false } = {}) {
     '../ui/brand': { Brand: noop },
     '../settings/language-setting': { LanguageSetting: noop },
     '../settings/appearance': { AppearanceSetting: noop },
+    '../settings/setting-rows': { SettingGroup: ({ children }) => children, settingRows: {} },
     '../ui/motion-details': { Count: noop, Roll: noop },
     '../ui/wait': { Band: noop, MarkLogo: noop, WaitNote: noop, useSlow: () => false },
     '../../../domain/chat/model': { characterLength: text => text.length },
@@ -177,4 +178,11 @@ test('failed creation retains the existing retry action', async t => {
   f.fail(undefined);
   await f.click([...f.document.querySelectorAll('button')].find(button => button.textContent === 'common.retry'));
   assert.deepEqual(f.sent, ['account-create', 'account-create']);
+});
+
+test('removing a device from the sign-in page is one busy step: remove with the phrase, then sign in again', async t => {
+  const f = await fixture(t);
+  f.sent.length = 0;
+  await act(() => f.actions().removeLoginDevice(['Abandon '], 'OLD'));
+  assert.deepEqual(f.sent, ['login-device-remove', 'account-login']);
 });

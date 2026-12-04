@@ -5,7 +5,7 @@ import type { PanelActions } from '../app/panel-actions';
 
 const DONE_HOLD_MS = 700;
 
-export function useAccountFlow(state: PanelState, getActions: () => PanelActions): Pick<PanelActions, 'startCreate' | 'previewInvite' | 'createAccount' | 'restoreAccount' | 'importAccount' | 'setPassword' | 'cancelSignup'> {
+export function useAccountFlow(state: PanelState, getActions: () => PanelActions): Pick<PanelActions, 'startCreate' | 'previewInvite' | 'createAccount' | 'restoreAccount' | 'importAccount' | 'removeLoginDevice' | 'setPassword' | 'cancelSignup'> {
   const { view: { authBusy, live, setNotice, data, phrase, flow, screen, ownsScreen }, setAuthBusy, mounted, setFlow, setPhrase, setScreen, setWorking } = state;
   const generation = useMemo(() => ({ phrase, flow }), [phrase, flow]);
   const activeGeneration = useRef<object | undefined>(undefined);
@@ -16,10 +16,10 @@ export function useAccountFlow(state: PanelState, getActions: () => PanelActions
     return () => { activeGeneration.current = undefined; };
   }, [generation]);
 
-  async function identityStep(work: () => Promise<unknown>) {
-    if (authBusy) return;
+  async function identityStep<T>(work: () => Promise<T>): Promise<T | undefined> {
+    if (authBusy) return undefined;
     setAuthBusy(true);
-    try { await work(); } finally { if (mounted.current) setAuthBusy(false); }
+    try { return await work(); } finally { if (mounted.current) setAuthBusy(false); }
   }
 
   async function startCreate() {
@@ -47,14 +47,24 @@ export function useAccountFlow(state: PanelState, getActions: () => PanelActions
   // The quiz is keyed by the phrase, so the words are dropped only once the runtime has moved on to the password step.
   useLayoutEffect(() => { if (screen === 'password' && flow === 'create' && phrase.length) setPhrase([]); }, [screen, flow, phrase, setPhrase]);
 
-  const typedPhrase = (flow: 'restore' | 'import', words: string[]) => {
-    activeGeneration.current = undefined; setFlow(flow);
-    const payload = { words: words.map(word => word.trim().toLowerCase()) };
-    return identityStep(() => flow === 'restore' ? live.command('account-login', payload) : live.command('account-import', payload));
+  const typed = (words: string[]) => words.map(word => word.trim().toLowerCase());
+  const restoreAccount = (words: string[]) => {
+    activeGeneration.current = undefined; setFlow('restore');
+    return identityStep(() => live.command('account-login', { words: typed(words) }));
   };
-  const restoreAccount = (words: string[]) => typedPhrase('restore', words);
   /** A phrase with no account (never registered, or deleted) becomes a new account; it skips the backup steps, the person already holds it. */
-  const importAccount = (words: string[]) => typedPhrase('import', words);
+  const importAccount = async (words: string[]) => {
+    activeGeneration.current = undefined; setFlow('import');
+    await identityStep(() => live.command('account-import', { words: typed(words) }));
+  };
+  /** One busy step from the click to the PIN step (or a fresh list, if another sign-in took the slot first). */
+  const removeLoginDevice = (words: string[], id: string) => {
+    activeGeneration.current = undefined; setFlow('restore');
+    return identityStep(async () => {
+      await live.command('login-device-remove', { words: typed(words), id });
+      return await live.command('account-login', { words: typed(words) });
+    });
+  };
 
   // A finished registration stays on screen as a drawn check for a beat; a failure stays on the wait screen at the part that
   // failed, with its reason, a retry with the same PIN, and a way back to the PIN step (which kept its digits underneath).
@@ -73,5 +83,5 @@ export function useAccountFlow(state: PanelState, getActions: () => PanelActions
   });
 
   const cancelSignup = () => { running.current = undefined; setWorking(false); void live.command('signup-cancel').catch(() => {}); };
-  return { startCreate, previewInvite, createAccount, restoreAccount, importAccount, setPassword, cancelSignup };
+  return { startCreate, previewInvite, createAccount, restoreAccount, importAccount, removeLoginDevice, setPassword, cancelSignup };
 }

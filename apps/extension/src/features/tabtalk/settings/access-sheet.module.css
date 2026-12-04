@@ -17,6 +17,8 @@
 .chips button[aria-checked="true"] { background:var(--ui-solid); color:var(--ui-on-solid); }
 
 .grid { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:6px; padding-bottom:12px; }
+/* A 320px panel leaves a half-width tile too little for a name and its domain: one tile per row there. */
+@container tabtalk (max-width:340px) { .grid { grid-template-columns:minmax(0, 1fr); } }
 .tile { position:relative; display:flex; align-items:center; gap:10px; min-width:0; min-height:52px; padding:8px 32px 8px 10px; border:0; border-radius:var(--ui-radius-l); corner-shape:var(--ui-corner-shape); background:var(--ui-control-surface); color:var(--ui-text-primary); font:inherit; text-align:left; cursor:pointer; transition:background-color .15s, border-color .15s; }
 .tile:hover:not(:disabled) { background:var(--ui-control-hover); }
 .tile[aria-pressed="true"] { border:1px solid var(--ui-solid); background:var(--ui-canvas); box-shadow:inset 0 0 0 1px var(--ui-solid); }
@@ -25,11 +27,11 @@
 .tile[data-custom] { border:1px dashed var(--ui-border-control); background:transparent; color:var(--ui-text-secondary); }
 .tileText { display:flex; flex-direction:column; min-width:0; }
 .tileLine { display:flex; align-items:center; gap:5px; min-width:0; }
-/* The same token tag as the site list's rows; on a tile it sits on the canvas colour against the tile's surface. */
+/* The same token tag as the site list's rows, in front of the domain so the name keeps the whole first line; on a tile it sits on the canvas colour. */
 .tag { flex:none; padding:0 5px; border-radius:var(--ui-radius-xs); corner-shape:var(--ui-corner-shape); background:var(--ui-canvas); color:var(--ui-text-secondary); font-size:var(--ui-type-caption); line-height:16px; font-weight:500; }
 .tile[aria-pressed="true"] .tag { background:var(--ui-control-surface); }
 .tileName { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:var(--ui-type-callout); line-height:18px; font-weight:500; }
-.tileHost { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:var(--ui-type-caption); line-height:15px; color:var(--ui-text-secondary); }
+.tileHost { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:var(--ui-type-caption); line-height:15px; color:var(--ui-text-secondary); }
 .mark { position:absolute; top:50%; right:10px; display:grid; place-items:center; width:18px; height:18px; margin-top:-9px; border-radius:50%; background:var(--ui-canvas); color:var(--ui-on-solid); }
 .tile[aria-pressed="true"] .mark { background:var(--ui-solid); box-shadow:none; }
 .tile[data-done] .mark { background:var(--ui-control-surface); box-shadow:none; color:var(--ui-text-secondary); }

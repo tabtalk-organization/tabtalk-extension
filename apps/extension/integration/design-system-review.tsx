@@ -46,7 +46,7 @@ function Review() {
   }
   return <div className={s.page} data-tabtalk-app data-appearance={theme}>
     <header className={s.header}><a href="#top" className={s.brand}><span className={s.brandMark} aria-hidden="true" />Tabtalk<span>DESIGN REVIEW</span></a>
-      <div className={s.controls}><Button variant="quiet" aria-label={t('common.language')} onClick={switchLanguage}>{locale === 'en' ? '简体中文' : 'English'}</Button><Button variant="quiet" onClick={() => setTheme(theme === 'light' ? 'dark' : 'light')}>{t(theme === 'light' ? 'extension.copy.dark' : 'extension.copy.light')}</Button><Select aria-label="Preview width" value={width} onChange={e => setWidth(e.target.value)} options={['280','320','380','480'].map(value => ({value,label: value+' px'}))} /></div>
+      <div className={s.controls}><Button variant="quiet" onClick={switchLanguage}>{locale === 'en' ? '简体中文' : 'English'}</Button><Button variant="quiet" onClick={() => setTheme(theme === 'light' ? 'dark' : 'light')}>{t(theme === 'light' ? 'extension.copy.dark' : 'extension.copy.light')}</Button><Select aria-label="Preview width" value={width} onChange={e => setWidth(e.target.value)} options={['280','320','380','480'].map(value => ({value,label: value+' px'}))} /></div>
     </header>
     <main id="top" className={s.main}>
       <div className={s.intro}><span className={s.eyebrow}>One component set, every state</span><h1>Shared rules for the details.</h1><p>Tabtalk&apos;s neutral surfaces and dusk purple accent, with one standard for legibility, feedback and narrow widths. These are the real shared components; sample data and actions stay on this page.</p></div>

@@ -7,7 +7,8 @@
 .itemIcon { display:inline-flex; flex:0 0 auto; color:var(--ui-ink-muted); }
 .itemIcon svg { width:16px; height:16px; }
 .item[data-tone="danger"] .itemIcon { color:inherit; }
-.itemLabel { min-width:0; overflow-wrap:anywhere; }
+/* break-word, not anywhere: a squeezed menu breaks between words, never one letter per line. */
+.itemLabel { min-width:0; overflow-wrap:break-word; }
 @media (hover: hover) { .item:not(:disabled):hover { background:var(--ui-control-surface); } }
 @media (prefers-reduced-motion: reduce) { .item { transition:none; } }
 @media (forced-colors: active) { .item:focus-visible { outline:1px solid Highlight; } }

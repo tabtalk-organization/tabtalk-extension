@@ -3,7 +3,7 @@
 .region { --watch-more:44px; overflow:hidden; flex-shrink:0; }
 .strip { display:flex; gap:6px; height:52px; padding:0 16px 8px; }
 .card { flex:1; min-width:0; }
-.chip { transition:background-color .3s var(--ui-ease-feedback); position:relative; display:flex; flex:1 1 0; align-items:stretch; min-width:0; height:44px; padding:3px; overflow:clip; overflow-clip-margin:3px; border-radius:var(--ui-radius-l); corner-shape:var(--ui-corner-shape); background:var(--ui-control-surface); }
+.chip { container:watchChip / inline-size; transition:background-color .3s var(--ui-ease-feedback); position:relative; display:flex; flex:1 1 0; align-items:stretch; min-width:0; height:44px; padding:3px; overflow:clip; overflow-clip-margin:3px; border-radius:var(--ui-radius-l); corner-shape:var(--ui-corner-shape); background:var(--ui-control-surface); }
 /* A chip never passes half the row: one alone keeps its place, and a second one grows into the other half without moving it. */
 .strip > .chip { max-width:calc(50% - 3px); }
 .chip > [data-token-lock] { align-self:center; margin-inline:-6px 2px; }
@@ -28,6 +28,13 @@
 .roomName:focus-visible::after { box-shadow:var(--ui-focus-ring); }
 .sourceLine { position:relative; z-index:1; display:flex; align-items:center; gap:3px; max-width:100%; margin:0 -3px; padding:0 3px; border:0; border-radius:3px; background:none; color:var(--ui-text-secondary); font:inherit; font-size:var(--ui-type-caption); line-height:14px; white-space:nowrap; overflow:hidden; cursor:pointer; transition:color .16s var(--ui-ease-feedback); }
 .sourceLine svg { flex:none; }
+/* The source name gives way with an ellipsis; its arrow always stays. */
+.caption { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+/* In a narrow chip (a 320px panel) a token's source is its site's logo instead of a name cut to one letter; the tooltip and the
+   accessible name still say "Open on GMGN". */
+.sourceLogo { display:none; flex:none; width:14px; height:14px; }
+.sourceLogo > * { transform:scale(.875); transform-origin:0 0; }
+@container watchChip (max-width:130px) { .sourceLogo { display:inline-flex; } .caption[data-has-logo] { display:none; } }
 .sourceLine:hover, .sourceLine[aria-expanded=true] { color:var(--ui-text-primary); text-decoration:underline; text-underline-offset:2px; }
 .sourceLine:focus-visible { outline:none; box-shadow:var(--ui-focus-ring); }
 /* Who: two overlapping faces and a +N disc of the same size; the user's own face leads, unmarked. */

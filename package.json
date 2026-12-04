@@ -1,6 +1,6 @@
 {
   "name": "tabtalk",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "license": "MIT",
   "homepage": "https://tabtalk.xyz",
@@ -30,18 +30,18 @@
     "check": "npm run lint && npm run typecheck && npm test && npm run build:extension && node scripts/check-generated-assets.mjs && npm run check:review-pages && npm run verify:extension"
   },
   "devDependencies": {
-    "@formatjs/icu-messageformat-parser": "3.5.20",
+    "@formatjs/icu-messageformat-parser": "3.5.23",
     "@types/node": "24.19.1",
     "@types/react": "^19",
     "@types/react-dom": "^19",
-    "axe-core": "4.13.0",
+    "axe-core": "4.14.1",
     "esbuild": "0.28.2",
-    "eslint": "^9",
+    "eslint": "^10",
     "eslint-config-next": "16.4.6",
-    "linkedom": "0.18.13",
+    "linkedom": "0.18.15",
     "next": "16.4.6",
-    "rolldown": "1.2.15",
-    "sharp": "^0.35.5",
+    "rolldown": "1.3.4",
+    "sharp": "^0.35.6",
     "typescript": "^5"
   },
   "overrides": {

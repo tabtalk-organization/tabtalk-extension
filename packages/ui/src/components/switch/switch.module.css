@@ -1,6 +1,6 @@
 .choice { position: relative; display: flex; align-items: center; gap: 12px; width: 100%; min-width: 0; min-height: 44px; padding-block: 8px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .nativeChoice { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.choiceText { display: flex; flex-direction: column; gap: 4px; min-width: 0; color: var(--ui-text-primary); font-size:var(--ui-type-body); line-height: 20px; overflow-wrap: anywhere; }
+.choiceText { display: flex; flex-direction: column; gap: 4px; min-width: 0; color: var(--ui-text-primary); font-size:var(--ui-type-body); line-height: 20px; overflow-wrap: break-word; }
 .choiceLabel { display: flex; align-items: center; gap: 2px; min-width: 0; }
 .choice:has(.nativeChoice:disabled) { opacity: .45; cursor: not-allowed; }
 .nativeChoice:focus-visible ~ .switchTrack { outline: var(--ui-focus-width) solid var(--ui-text-secondary); outline-offset: var(--ui-focus-offset); }

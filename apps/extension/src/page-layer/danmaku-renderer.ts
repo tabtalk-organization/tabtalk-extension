@@ -9,6 +9,8 @@ import type { OverlayHost } from './overlay-host';
 import { face } from './overlay-host';
 
 const SVG = 'http://www.w3.org/2000/svg';
+/** One lane per line size: `.dm` line-height plus its 2px top and bottom margins (overlay-style.ts). */
+const LANE_HEIGHT = { sm: 30, md: 34, lg: 38 } as const;
 export function measureDanmakuArea(area: DanmakuSettings['area'] = 50): DanmakuAreaRect {
   return danmakuAreaRect(innerWidth, innerHeight, area);
 }
@@ -157,9 +159,9 @@ export function createDanmakuRenderer(context: OverlayHost, send: (message: Page
   function trimFlights() {
     const active = new Set(activeDanmaku(danmaku).map(flight => flight.render));
     for (const render of renders.keys()) if (!active.has(render)) renders.delete(render);
-    const excess = [...renders.values()].slice(0, Math.max(0, renders.size - danmakuLimits[danmakuSettings.density]));
+    const excess = [...renders.values()].slice(0, Math.max(0, renders.size - limit()));
     removeFlights(excess);
-    while (staticArea.childElementCount > danmakuLimits[danmakuSettings.density]) staticArea.firstElementChild?.remove();
+    while (staticArea.childElementCount > limit()) staticArea.firstElementChild?.remove();
   }
 
   function enqueue(items: PageDanmaku[]) {
@@ -176,7 +178,17 @@ export function createDanmakuRenderer(context: OverlayHost, send: (message: Page
     }
     resumeDanmaku();
   }
-  const screenFull = () => (context.reducedMotion ? staticArea.childElementCount : activeDanmaku(danmaku).length) >= danmakuLimits[danmakuSettings.density];
+  /**
+   * Lines on screen at once: the density's limit, and never more than the band has lanes. With every lane taken the engine would wrap a
+   * new line onto one that is still flying (a short window, or a small area setting), so "full" is reached first and the line waits or skips.
+   */
+  function limit() {
+    const cap = danmakuLimits[danmakuSettings.density], height = danmakuArea.clientHeight;
+    // A band with no measured height yet (hidden, or not laid out) keeps the density's limit until it has one.
+    if (!(height > 0)) return cap;
+    return Math.min(cap, Math.max(1, Math.floor(height / LANE_HEIGHT[danmakuSettings.size])));
+  }
+  const screenFull = () => (context.reducedMotion ? staticArea.childElementCount : activeDanmaku(danmaku).length) >= limit();
   function fly(item: PageDanmaku) {
     if (context.reducedMotion) {
       const element = line(item);

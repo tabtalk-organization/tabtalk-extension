@@ -34,6 +34,7 @@ class ElementStub {
   nodeType = 1;
   children = []; style = { setProperty(name, value) { this[name] = value; } }; dataset = {}; listeners = new Map(); attributes = new Map(); isConnected = true;
   className = ''; hidden = false; offsetWidth = 28; offsetHeight = 28; clientWidth = 800;
+  static height = 600; get clientHeight() { return ElementStub.height; }
   rect = { left: 0, top: 0, width: 100, height: 20, right: 100, bottom: 20 };
   classList = {
     add: name => { this.className += ' ' + name; },
@@ -133,6 +134,22 @@ test('density caps pending flights, lowering density takes down excess, and retr
     packetLine.listeners.get('click')({ isTrusted: true });
     assert.deepEqual(sent.at(-1), { type: 'open-room', key: 'token:Solana:test', packet: 'p1' });
   } finally { overlay.stop(); env.restore(); }
+});
+
+test('a short band holds no more lines than it has lanes, and an unmeasured band keeps the density limit', () => {
+  const env = fixture();
+  const overlay = createOverlay(() => {});
+  const lines = Array.from({ length: 20 }, (_, i) => ({ id: String(i), key: 'token:Solana:test', text: 'hello', author: { name: 'A' } }));
+  try {
+    const live = engines[0];
+    ElementStub.height = 120;
+    overlay.setDanmakuSettings({ enabled: true, density: 'high' });
+    overlay.updateDanmaku(lines);
+    assert.equal(live.comments.length, 3);
+    ElementStub.height = 0;
+    overlay.clear(); overlay.updateDanmaku(lines);
+    assert.equal(live.comments.length, 14);
+  } finally { ElementStub.height = 600; overlay.stop(); env.restore(); }
 });
 
 test('reduced motion uses bounded stationary fading lines without advancing the media clock', () => {

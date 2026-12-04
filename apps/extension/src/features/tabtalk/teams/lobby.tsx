@@ -1,19 +1,19 @@
 'use client';
 import { LevelChip } from './team-level';
 import { Chip } from '../ui/chip';
-import { APPLICATION_NOTE_LENGTH, TEAM_MEMBER_LIMIT } from '@tabtalk/shared/rules/teams';
+import { APPLICATION_NOTE_LENGTH, RECRUITMENT_TTL_MS, TEAM_MEMBER_LIMIT } from '@tabtalk/shared/rules/teams';
 
 import { deadlineTime, localeOrEnglish, message as uiMessage } from '@tabtalk/i18n';
 import { useLocale, useTranslations } from 'use-intl';
 import { Count, CountText } from '../ui/motion-details';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
-import { ChevronRight, Check, Clock3, Flag, Megaphone, Search, Users } from 'lucide-react';
+import { ChevronRight, Check, Clock3, Flag, Megaphone, RefreshCw, Search, Users } from 'lucide-react';
 import { Button, IconButton } from '@tabtalk/ui/button';
 import { Tooltip } from '@tabtalk/ui/tooltip';
 import { Field, Input, Textarea, CharacterCount } from '@tabtalk/ui/field';
 import { Switch } from '@tabtalk/ui/switch';
 import { useSavingSwitch } from '../ui/use-saving-switch';
-import { SettingControl, settingRows as rows } from '../settings/setting-rows';
+import { SettingControl, SettingItem, settingRows as rows } from '../settings/setting-rows';
 import { PersonAvatar } from '../ui/primitives';
 import { Tabs } from '../ui/sub-rows';
 import type { TabtalkController } from '../app/use-tabtalk';
@@ -122,15 +122,25 @@ export function RecruitmentSettings({ c }: { c: TabtalkController }) {
   const active = isRecruiting(c.team, c.now);
   const expired = !active && Boolean(c.team.recruitmentExpiresAt);
   const saving = useSavingSwitch(active);
+  const [renewing, setRenewing] = useState(false);
   const save = (on: boolean) => void saving.save(on, () => c.setRecruitment(on));
+  const renewedUntil = deadlineTime(c.now + RECRUITMENT_TTL_MS, localeOrEnglish(locale), c.now);
+  // Renewing moves only the end date; the listing keeps its place in "newest".
+  async function renew() {
+    if (renewing) return;
+    setRenewing(true);
+    try { if (await c.setRecruitment(true)) c.setNotice(uiMessage('extension.dynamic.recruitmentRenewed', { date: renewedUntil })); }
+    finally { setRenewing(false); }
+  }
   // Ending is immediate; a first listing is confirmed because it makes the team public; an ended one is listed again directly.
-  return <SettingControl icon={<Megaphone size={16} />}><Switch className={rows.switch} label={t('extension.copy.lobbyRecruitment')} checked={saving.checked} pending={saving.pending} refused={saving.refused}
+  return <><SettingControl icon={<Megaphone size={16} />}><Switch className={rows.switch} label={t('extension.copy.lobbyRecruitment')} checked={saving.checked} pending={saving.pending} refused={saving.refused}
     status={active ? t('extension.dynamic.recruitmentUntil', { date: deadlineTime(c.team.recruitmentExpiresAt!, localeOrEnglish(locale), c.now) }) : expired ? t('extension.copy.ended') : undefined}
     onChange={event => {
       if (!event.target.checked) { save(false); return; }
       if (expired) { save(true); return; }
       c.setConfirmation({ title: uiMessage('extension.copy.publishRecruitmentTitle'), description: uiMessage('extension.copy.publishRecruitmentDescription'), action: uiMessage('extension.copy.publishRecruitment'), confirm: () => save(true) });
-    }} /></SettingControl>;
+    }} /></SettingControl>
+    {active && <SettingItem icon={<RefreshCw size={16} />} title={t('extension.dynamic.renewRecruitment', { date: renewedUntil })} disabled={renewing || saving.busy} onClick={() => void renew()} />}</>;
 }
 
 /** The end of a loaded page: coming into view asks for the next one, and says so while it loads. */

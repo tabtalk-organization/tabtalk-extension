@@ -150,8 +150,8 @@ function Picker({ c, request, onClose }: { c: TabtalkController; request: Reques
         const tile = <button key={site.domain} type="button" className={s.tile} disabled={done} data-done={done || undefined} aria-pressed={picked} onClick={() => toggle(site.domain)}>
           <SiteLogo site={site} off={done} />
           <span className={s.tileText}>
-            <span className={s.tileLine}><span className={s.tileName}>{site.name}</span>{token && <span className={s.tag}>{t('extension.settings.tagToken')}</span>}</span>
-            {site.name !== site.domain && <span className={s.tileHost}>{site.domain}</span>}
+            <span className={s.tileName}>{site.name}</span>
+            {(token || site.name !== site.domain) && <span className={s.tileLine}>{token && <span className={s.tag}>{t('extension.settings.tagToken')}</span>}{site.name !== site.domain && <span className={s.tileHost}>{site.domain}</span>}</span>}
           </span>
           <span className={s.mark} aria-hidden="true">{(done || picked) && <Check size={11} strokeWidth={3} />}</span>
         </button>;

@@ -6,6 +6,8 @@
 .watch:hover { background:var(--ui-control-hover); color:var(--ui-text-primary); }
 .lines { position:relative; display:flex; flex-direction:column; flex:1; min-height:120px; }
 .danmaku > [class*=feedback] { margin-inline:16px; }
+/* In the danmaku sheet it fills the sheet under the sheet's head: no page gutters to undo, no rule of its own. */
+.danmaku.inSheet { margin:0; padding-top:4px; background:none; }
 
 /* One row on the composer's surface — red packet, the field, Send. */
 .row.row { display:flex; align-items:center; gap:4px; padding:6px 6px 6px 4px; }
@@ -25,6 +27,6 @@
 .lines [data-room-line] p { line-height:20px; }
 .lines [data-room-line] > [class*=like], .lines [data-room-line] > span:last-child { align-self:start; margin-top:-2px; margin-bottom:0; }
 .lines [data-room-line] > span:last-child { position:static; display:flex; align-items:center; height:24px; margin-right:-4px; }
-.lines [data-room-line] > span:last-child button { width:24px; height:24px; min-width:24px; min-height:24px; padding:0; }
+.lines [data-room-line] > span:last-child > button { width:24px; height:24px; min-width:24px; min-height:24px; padding:0; }
 /* tip under a line keeps its own row, under the words. */
 .lines [data-room-line] > div:nth-child(2) > [class*=tipNote] { flex-basis:100%; }

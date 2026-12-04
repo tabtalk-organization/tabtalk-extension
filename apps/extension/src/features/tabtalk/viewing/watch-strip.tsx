@@ -9,6 +9,7 @@ import { ArrowUpRight, ChevronDown, Copy } from 'lucide-react';
 import { motionPresets } from '@tabtalk/design/motion';
 import { Tooltip } from '@tabtalk/ui/tooltip';
 import { AddressCopy } from '@tabtalk/ui/address-copy';
+import { VisuallyHidden } from '@tabtalk/ui/visually-hidden';
 import { Popover, PopoverTrigger, PopoverContent, usePopoverContext } from '@tabtalk/ui/popover';
 import { shortAddress } from '@tabtalk/shared/navigation';
 import { PersonAvatar, Token } from '../ui/primitives';
@@ -106,7 +107,9 @@ function WatchChipContent({ group, c, onMenu, onOpenPage, merges, pop, listed, f
   const roomLabel = t('extension.room.tab', { name: viewName });
   const sourceHint = multiple ? t('extension.copy.selectSource') : t('extension.dynamic.openSource', { name: (single?.view.source ?? t('extension.copy.sourcePage')) ?? '' });
   const press = { onPointerDown: () => { pressed.current = signature; }, onPointerCancel: () => { pressed.current = undefined; }, onKeyDown: () => { pressed.current = signature; } };
-  const captionLine = <>{caption}{opening ? <Spinner size={12} className={s.loadingIcon} /> : multiple || menu ? <ChevronDown size={12} /> : <ArrowUpRight size={12} />}</>;
+  // A token's one source also carries its site's logo, which stands in for the name once a narrow chip could only show "G…".
+  const sourceSite = group.view.kind === 'asset' && !multiple && single ? siteAt(c, single.url) : undefined;
+  const captionLine = <>{sourceSite && <span className={s.sourceLogo}><SiteLogo site={sourceSite} size="xs" /></span>}{caption !== undefined && <span className={s.caption} data-has-logo={sourceSite ? '' : undefined}>{caption}</span>}{opening ? <Spinner size={12} className={s.loadingIcon} /> : multiple || menu ? <ChevronDown size={12} /> : <ArrowUpRight size={12} />}</>;
   const rows = menu ? [...menu.map(old => group.sources.find(source => source.key === old.key) ?? { ...old, members: [] }), ...group.sources.filter(source => !menu.some(old => old.key === source.key))] : [];
   const enter = reduced ? motionPresets.reduced : motionPresets.feedback;
   return <motion.div initial={listed ? false : { opacity: 0, flexGrow: 0, marginRight: -6 }} animate={{ opacity: 1, flexGrow: 1, marginRight: 0 }} exit={{ opacity: 0, flexGrow: 0, marginRight: -6 }} transition={enter} className={s.chip} data-together={group.members.some(member => member.id === c.data.self) || undefined} data-follow={followed && group.members.some(member => member.id === followed) || undefined} data-follow-paused={followPaused && followed && group.members.some(member => member.id === followed) || undefined} aria-hidden={!present || undefined} data-watch-key={group.key}>
@@ -125,7 +128,7 @@ function WatchChipContent({ group, c, onMenu, onOpenPage, merges, pop, listed, f
       </AnchorButton>
     </Tooltip>}
     </>}</ChipLayer></AnimatePresence></div>
-    <Tooltip content={t('extension.copy.viewWatchers')}><button className={s.count} disabled={!present || Boolean(onOpenPage)} aria-label={t('extension.dynamic.viewingPeople', { name: viewName, count: (group.members.length) ?? '' })} onClick={() => { c.setMemberFilter(group.key); c.go('members'); }}><AvatarStack c={c} members={group.members} page={group.key} pop={pop} followed={followed} /></button></Tooltip>
+    <Tooltip content={t('extension.copy.viewWatchers')}><button className={s.count} disabled={!present || Boolean(onOpenPage)} onClick={() => { c.setMemberFilter(group.key); c.go('members'); }}><VisuallyHidden>{t('extension.dynamic.viewingPeople', { name: viewName, count: (group.members.length) ?? '' })}</VisuallyHidden><AvatarStack c={c} members={group.members} page={group.key} pop={pop} followed={followed} /></button></Tooltip>
     {merges.map(merge => <MergeEffect key={merge} />)}
     <PopoverContent aria-label={t('extension.dynamic.sourcesFor', { name: viewName })} className={s.menu}
       onToggle={event => { if (event.target !== event.currentTarget) return; const shown = event.newState === 'open'; menuOpen.current = shown; if (shown) owner.current = anchorRef.current?.closest('[data-tabtalk-app]') ?? null; onMenu(shown); if (!shown) setMenu(null); else layerRef.current?.focus({ preventScroll: true }); }}>

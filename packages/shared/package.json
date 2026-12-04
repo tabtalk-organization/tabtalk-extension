@@ -42,7 +42,7 @@
     "@scure/base": "2.4.0",
     "@scure/bip32": "2.4.0",
     "@scure/bip39": "2.4.0",
-    "typebox": "1.4.3",
-    "viem": "2.57.10"
+    "typebox": "1.4.7",
+    "viem": "2.58.8"
   }
 }

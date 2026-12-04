@@ -20,7 +20,6 @@ export const errors = {
   SIGNUP_PAUSED: definition(503, empty),
   ACCOUNT_NOT_FOUND: definition(404, empty),
   ACCOUNT_RESTRICTED: definition(403, empty),
-  ACCOUNT_TOO_NEW: definition(403, retry),
   ACCOUNT_BANNED: definition(403, strictObject({ expiresAt: Type.Union([timestamp, Type.Null()]) })),
   TEXT_NOT_ALLOWED: definition(400, empty),
   CHAIN_UNAVAILABLE: definition(503, empty),

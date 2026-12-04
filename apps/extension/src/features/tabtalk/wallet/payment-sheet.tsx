@@ -247,7 +247,9 @@ function Settle({ c, payment, step, failedAt, onClose, onRestart }: { c: Tabtalk
   useEffect(() => { if (password.length === PIN_LENGTH && submitted.current !== password && !busy) { submitted.current = password; void pay(password); } if (password.length < PIN_LENGTH) submitted.current = ''; });
   // A known cause is named (wrong PIN, balance, expiry); anything else stays the general line.
   const failure = payment.error ? errorMessage({ code: payment.error }) : undefined;
-  const failureText = payment.error === 'CHAIN_SPONSOR_LIMIT' ? t('extension.wallet.sponsorLimit', { reset: quotaResetText(t, locale) }) : failure && failure.key !== 'common.error' ? text(failure) : t('extension.wallet.failed');
+  const failureText = payment.error === 'CHAIN_SPONSOR_LIMIT' ? t('extension.wallet.sponsorLimit', { reset: quotaResetText(t, locale) }) : failure && failure.key !== 'common.error' ? text(failure)
+    // "Try again" only where Start over is offered (a transfer); a tip or red packet is sent again from where it was started.
+    : t(onRestart ? 'extension.wallet.failed' : 'extension.wallet.failedElsewhere');
   const hint = payment.quickPayResetAt && payment.quickPayResetAt > c.now ? t('extension.wallet.smallDailyLimit', { reset: quotaResetText(t, locale, payment.quickPayResetAt) }) : ' ';
   const hero = (muted = false) => <div className={s.hero} data-muted={muted || undefined}>
     {payee.person ? <span className={s.party}><PersonAvatar person={payee.person} size="xl" /><span className={s.badge}><Token view={TABS} size="sm" /></span></span> : <Token view={TABS} size="lg" />}

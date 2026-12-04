@@ -93,8 +93,10 @@ async function crateNotices(files, crate) {
   return { notices: found, upstream: { repository: `https://${repositoryHost}/${repository}`, revision: vcs.git.sha1, path: subdirectory, source } };
 }
 const fallbacks = {
-  'wxt@0.21.4': ['wxt-dev/wxt', '8fea9b4837282f4ad2a0d085ced6bee1a7de08fb', 'LICENSE'],
+  'wxt@0.21.5': ['wxt-dev/wxt', 'f04974ce8f1152b158a599321ef66999f526e5f9', 'LICENSE'],
   '@wxt-dev/browser@0.3.0': ['wxt-dev/wxt', 'a747b9c7ecd635c633ade13314552abfdb345bba', 'LICENSE'],
+  // The 2.3.7 release commit predates the repository's LICENSE file; this upstream commit adds it unchanged.
+  'react-remove-scroll-bar@2.3.7': ['theKashey/react-remove-scroll-bar', '7301c160fda44cb8cf2b9fdfde61efad35736196', 'LICENSE'],
   'client-only@0.0.1': ['facebook/react', '1dd4ecbdabf826f527fc9a58c05ea70375b7d170', 'LICENSE'],
   // Official 0.45.2 tag resolves to this commit; npm omits gitHead and the license file.
   'drizzle-orm@0.45.2': ['drizzle-team/drizzle-orm', '273c78071d4841b497f5144734b38294df7ec64b', 'LICENSE'],
@@ -152,6 +154,8 @@ for (const [path, pkg] of Object.entries(packages)) {
   if (pkg.name === '@swc/counter') sibling = 'node_modules/@swc/core';
   if (sibling) pkg.notices = packages[sibling].notices.filter(n => !n.file.includes('/'));
   if (pkg.name.startsWith('@img/sharp-libvips-') && pkg.version === '1.3.4') pkg.notices.push(await official('lovell/sharp-libvips', 'ebb95f8add54eee8bed840e3fb587e4cbec857d7', 'THIRD-PARTY-NOTICES.md'));
+  // yuku 0.19.0 packages publish neither a license file nor gitHead; v0.19.0 tags this commit in the declared repository.
+  if ((pkg.name.startsWith('yuku-') || pkg.name.startsWith('@yuku-')) && pkg.version === '0.19.0') pkg.notices.push(await official('yuku-toolchain/yuku', 'f8496bd8dfd52ae528ade3bfe4c1ea57d1bde635', 'LICENSE'));
   if (pkg.name === '@schummar/icu-type-parser' && pkg.version === '1.21.5') pkg.excluded = 'TypeScript declarations only; no runtime implementation';
   if (!pkg.notices.length && !pkg.excluded) {
     const metadataURL = `https://registry.npmjs.org/${encodeURIComponent(pkg.name)}/${pkg.version}`;
@@ -182,9 +186,9 @@ if (npmOnly) {
   console.log(`Collected ${Object.keys(packages).length} npm package records; preserved pinned Rust closure; ${unresolved.length} unresolved licenses`);
   process.exit(unresolved.length ? 1 : 0);
 }
-const revision = 'a3d573d1aa41b9d593a9615837e812cb77cff336';
+const revision = 'd9d901fa9d54a25be986fbb87f6a3b749c83cff0';
 const cargoURL = `https://raw.githubusercontent.com/matrix-org/matrix-sdk-crypto-wasm/${revision}/Cargo.lock`;
-const metadataURL = 'https://registry.npmjs.org/@matrix-org/matrix-sdk-crypto-wasm/18.9.0';
+const metadataURL = 'https://registry.npmjs.org/@matrix-org/matrix-sdk-crypto-wasm/18.9.2';
 const metadata = JSON.parse(await download(metadataURL));
 const cryptoPackage = packages['node_modules/@matrix-org/matrix-sdk-crypto-wasm'];
 if (metadata.gitHead !== revision || metadata.dist.integrity !== cryptoPackage.integrity) throw new Error('Crypto release revision/integrity mismatch');
@@ -203,5 +207,5 @@ for (const crate of crates) {
   rust.push({ ...crate, notices, ...supplement });
   console.log(`rust ${crate.name}@${crate.version}: ${(supplement.notices ?? notices).length} notices`);
 }
-await writeSnapshot({ package: '@matrix-org/matrix-sdk-crypto-wasm', version: '18.9.0', revision, cargoURL, cargoSha256: digest(cargo), cargo: cargo.toString('utf8'), npmRelease: { source: metadataURL, gitHead: metadata.gitHead, integrity: metadata.dist.integrity }, scope: 'Conservative complete Cargo.lock closure including build and test dependencies', crates: rust });
+await writeSnapshot({ package: '@matrix-org/matrix-sdk-crypto-wasm', version: '18.9.2', revision, cargoURL, cargoSha256: digest(cargo), cargo: cargo.toString('utf8'), npmRelease: { source: metadataURL, gitHead: metadata.gitHead, integrity: metadata.dist.integrity }, scope: 'Conservative complete Cargo.lock closure including build and test dependencies', crates: rust });
 if (Object.values(packages).some(pkg => !pkg.notices.length && !pkg.excluded)) process.exitCode = 1;

@@ -98,9 +98,9 @@ if (scene === 'start') {
 }
 if (scene === 'shared-tokens') data.messages.forEach((message, index) => { message.timestamp = now - index * HOUR_MS; });
 const pageAsset = 'BNB Chain:0x924fa68a0fc644485b8df8abfa0a41c2e7744444';
-// danmaku: scene=room opens the BNB token's danmaku (room-slow: just spoke; room-empty: nobody has spoken); hot = Hot; invites = two received
+// danmaku: scene=room opens the BNB token's danmaku sheet (room-slow: just spoke; room-empty: nobody has spoken); hot = Hot; invites = two received
 // team invites in Add a squad; invite = the invite sheet for Kenji; detail = token details with Watching; blocked = Blocked; rooms=off switches danmaku off;
-// page=plain puts the tab on a page that is no token (no danmaku key).
+// page=plain puts the tab on a page that is no token (no danmaku bar).
 const roomKey = `token:${pageAsset}`;
 const otherKey = 'token:BNB Chain:0x82ec31d69b3c289e541b50e30681fd1acad24444';
 // Strangers carry a synthetic wallet address, so their cards and rows show an account ID like everyone else's.
@@ -132,8 +132,8 @@ const rooms = {
   summaries: { [roomKey]: { key: roomKey, site: 'gmgn', count: 23, faces: roomFaces, at: now } },
   blocked: scene === 'blocked' ? [stranger('toshi-0x52aa', 'Toshi'), stranger('ivy-0xa8f0', 'Ivy')] : [], invites, acceptInvites: params.get('accept') !== '0', avatars: {},
 } satisfies RuntimeState['rooms'];
-// danmaku is reached the way a person does: the danmaku key opens the token's Details with its danmaku.
-const openDanmaku = 'Danmaku · 23 watching';
+// danmaku is reached the way a person does: the danmaku bar above the composer opens the token's danmaku sheet over the chat.
+const openDanmaku = '币安人生 Danmaku';
 const defaultClicks: Record<string, string> = { room: openDanmaku, 'room-slow': openDanmaku, 'room-empty': openDanmaku, hot: 'Squad menu,Hot', interaction: 'Squad menu,Settings,Page interaction', invite: `${openDanmaku},Kenji,Invite to squad` };
 /** Clicks through the UI by visible text or aria-label: `clicks=Settings,Privacy & data`. */
 const clicks = (params.get('clicks') ?? defaultClicks[scene] ?? '').split(',').filter(Boolean);

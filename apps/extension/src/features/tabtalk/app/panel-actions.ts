@@ -53,8 +53,11 @@ export type PanelActions = {
   previewInvite: (url: string) => Promise<CommandResult<'invite-preview'> | undefined>;
   copy: (value: string) => Promise<boolean>;
   createAccount: () => Promise<void>;
-  restoreAccount: (words: string[]) => Promise<void>;
+  /** Resolves with the account's devices when every slot is taken, so the sign-in page can offer to free one. */
+  restoreAccount: (words: string[]) => Promise<CommandResult<'account-login'>>;
   importAccount: (words: string[]) => Promise<void>;
+  /** Removes a device with the typed phrase from the sign-in page, then signs in again. */
+  removeLoginDevice: (words: string[], id: string) => Promise<CommandResult<'account-login'>>;
   setPassword: (password: string) => Promise<void>;
   /** Cancel while signup is still preparing: back to the PIN step with the same phrase. */
   cancelSignup: () => void;

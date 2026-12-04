@@ -2,8 +2,9 @@
 .demo { --demo-chart:#131722;
   display:flex; flex-direction:column; gap:8px; margin-top:10px; }
 
-.tabs { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:2px; padding:3px; border-radius:var(--ui-radius-m); corner-shape:var(--ui-corner-shape); background:var(--ui-control-surface); }
-.tabs button { position:relative; min-width:0; min-height:24px; padding:0 6px; border:0; border-radius:calc(var(--ui-radius-m) - 3px); corner-shape:var(--ui-corner-shape); overflow:hidden; background:transparent;
+/* Each tab is as wide as its name and the space left is shared out, so "Shared drawings" is never cut while three equal thirds would. */
+.tabs { display:grid; grid-template-columns:repeat(3, auto); gap:2px; padding:3px; border-radius:var(--ui-radius-m); corner-shape:var(--ui-corner-shape); background:var(--ui-control-surface); }
+.tabs button { position:relative; min-width:0; white-space:nowrap; min-height:24px; padding:0 6px; border:0; border-radius:calc(var(--ui-radius-m) - 3px); corner-shape:var(--ui-corner-shape); overflow:hidden; background:transparent;
   color:var(--ui-text-secondary); font:inherit; font-size:var(--ui-type-footnote); font-weight:500; cursor:pointer; transition:color .2s var(--ui-ease-feedback); }
 .tabs button[aria-pressed="true"] { color:var(--ui-text-primary); }
 .tabs button:focus-visible { outline:var(--ui-focus-width) solid var(--ui-text-secondary); outline-offset:var(--ui-focus-offset); }

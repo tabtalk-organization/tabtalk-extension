@@ -36,6 +36,7 @@ async function fixture(t) {
     'use-intl': { useTranslations: () => key => key },
     '@tabtalk/ui/spinner': { Spinner: icon },
     '@tabtalk/ui/tooltip': { Tooltip: passthrough },
+    '@tabtalk/ui/visually-hidden': { VisuallyHidden: ({ children }) => h('span', { 'data-visually-hidden': '' }, children) },
     '@tabtalk/ui/address-copy': { AddressCopy: ({ display, ariaLabel }) => h('button', { 'aria-label': ariaLabel }, display) },
     '@tabtalk/ui/popover': { Popover: passthrough, PopoverTrigger: passthrough, PopoverContent: () => null, usePopoverContext: () => ({ anchorRef: React.useRef(null), layerRef: React.useRef(null), close }) },
     '@tabtalk/i18n': { message: key => key, errorMessage: error => error.message },

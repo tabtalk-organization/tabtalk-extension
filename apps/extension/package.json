@@ -1,6 +1,6 @@
 {
   "name": "@tabtalk/extension",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "repository": {
     "type": "git",
@@ -28,22 +28,22 @@
     "@tabtalk/shared": "*",
     "@tabtalk/ui": "*",
     "danmaku": "2.0.10",
-    "lucide-react": "1.50.0",
+    "lucide-react": "1.84.0",
     "matrix-encrypt-attachment": "1.0.3",
-    "matrix-js-sdk": "42.4.0",
-    "motion": "14.6.0",
+    "matrix-js-sdk": "45.2.0",
+    "motion": "14.14.0",
     "qrcode.react": "4.2.0",
     "react": "19.2.8",
     "react-dom": "19.2.8",
     "react-use-measure": "^2.1.7",
-    "use-intl": "4.14.7",
-    "viem": "2.57.10"
+    "use-intl": "4.15.1",
+    "viem": "2.58.8"
   },
   "devDependencies": {
-    "@tailwindcss/postcss": "^4",
+    "@tailwindcss/postcss": "^4.3.5",
     "@wxt-dev/module-react": "1.2.2",
     "tailwindcss": "^4",
-    "vite": "8.3.3",
-    "wxt": "0.21.4"
+    "vite": "8.4.0",
+    "wxt": "0.21.5"
   }
 }

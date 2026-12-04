@@ -80,6 +80,8 @@ export function ChatHeader({ c, onTeam }: { c: TabtalkController; onTeam: (id: s
   const alone = count <= 1 && c.team.joined && !c.team.readonly;
   const invites = c.live.state.rooms.invites.length;
   const switchLabel = [mentions > 0 ? t('extension.dynamic.teamMentions', { name: t('extension.copy.switchTeam'), count: mentions }) : t('extension.copy.switchTeam'), invites > 0 && t('extension.invite.pending', { count: invites })].filter(Boolean).join(', ');
+  // The trigger's name starts with what it shows (squad name, then its mention count), so voice control can reach it by what is on screen.
+  const triggerLabel = [mentions > 0 ? t('extension.dynamic.teamMentions', { name: c.team.name, count: mentions }) : c.team.name, t('extension.copy.switchTeam'), invites > 0 && t('extension.invite.pending', { count: invites })].filter(Boolean).join(', ');
   function markAllRead() {
     void c.run('team-preferences', { teamId: c.current, readIds: c.currentMessages.filter(m => m.status === 'sent').map(m => m.id) });
   }
@@ -91,7 +93,7 @@ export function ChatHeader({ c, onTeam }: { c: TabtalkController; onTeam: (id: s
     <VisuallyHidden asChild><h1>{c.team.name}</h1></VisuallyHidden>
     <div className={`${s.teamIdentity} ${styles.identity}`} data-fit={fit}>
       <Popover boundarySelector="[data-tabtalk-app]" align="start">
-        <PopoverTrigger asChild><button type="button" className={`${s.teamSelect} ${styles.squad}`} aria-label={switchLabel}>
+        <PopoverTrigger asChild><button type="button" className={`${s.teamSelect} ${styles.squad}`} aria-label={triggerLabel}>
           <TeamAvatar team={c.team} size="md" />
           <span className={styles.name} data-header-name>{c.team.name}</span>
           {mentions > 0 && <span className={s.nameMention}>@<Count value={mentions} /></span>}
@@ -101,12 +103,15 @@ export function ChatHeader({ c, onTeam }: { c: TabtalkController; onTeam: (id: s
       </Popover>
       {/* Who is here, after the name: online faces (two, then +N), the member count, or — alone — a dashed seat and Invite.
           When the name would be cut it gives way (data-fit) and finally folds into a badge on the avatar (online count, member count or +). */}
-      {!c.team.readonly && <Tooltip content={presenceLabel}><button type="button" className={styles.presence} data-kind={alone ? 'invite' : online.length > 0 ? 'online' : 'members'} data-tour={alone ? 'invite' : undefined} aria-label={presenceLabel}
+      {!c.team.readonly && <Tooltip content={presenceLabel}><button type="button" className={styles.presence} data-kind={alone ? 'invite' : online.length > 0 ? 'online' : 'members'} data-tour={alone ? 'invite' : undefined}
         onClick={() => { if (alone) c.go('team'); else { c.setMemberFilter(undefined); c.go('members'); } }}>
+        {/* Named by hidden text: the faces, +N and count on screen summarise the same sentence rather than label it. */}
+        <VisuallyHidden>{presenceLabel}</VisuallyHidden><span aria-hidden="true" style={{ display: 'contents' }}>
         {alone ? <><span className={styles.seat} aria-hidden="true"><Plus size={11} strokeWidth={2.6} /></span><span className={styles.seatLabel}>{t('extension.copy.inviteShort')}</span></>
           : online.length > 0 ? <><span className={styles.live} aria-hidden="true" /><span className={styles.faces} aria-hidden="true">{online.slice(0, 2).map(p => <PersonAvatar key={p.id} person={p} size="xs" />)}
             {extra > 0 && <span className={styles.more}>+<Count value={extra} /></span>}</span><span className={styles.number}><Count value={online.length} /></span></>
           : <><Users className={styles.glyph} size={14} strokeWidth={2.2} aria-hidden="true" /><span className={styles.number}><Count value={count} /></span></>}
+        </span>
       </button></Tooltip>}
     </div>
     <div className={s.tools}>

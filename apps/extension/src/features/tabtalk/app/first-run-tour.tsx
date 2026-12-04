@@ -2,19 +2,18 @@
 import { Suspense, lazy, useEffect, useEffectEvent, useRef, useState, type ReactNode } from 'react';
 import { useTranslations } from 'use-intl';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
-import { Gift, ImageIcon, Scissors, SmilePlus } from 'lucide-react';
+import { Gift, ImageIcon, Megaphone, Scissors, SmilePlus } from 'lucide-react';
 import { Button } from '@tabtalk/ui/button';
 import { motionPresets } from '@tabtalk/design/motion';
 import type { TabtalkController } from './use-tabtalk';
 import { defaultSignalSettings } from '../../../runtime/annotations/signals';
 import { shortcutKeys } from '../../../runtime/browser/shortcuts';
 import { KeyCaps } from '../settings/signal-settings';
-import { DanmakuIcon } from '../ui/icons';
 import { useCaptureShortcut } from '../settings/use-shortcut';
 import s from './first-run-tour.module.css';
 
 /** Controls the tour points at carry `data-tour`; a step whose control is not on screen is left out. */
-type Anchor = 'share' | 'site' | 'tools' | 'invite';
+type Anchor = 'share' | 'site' | 'tools' | 'danmaku' | 'invite';
 type Box = { left: number; top: number; width: number; height: number };
 // Message tools is a table of one-line rows, so its bubble is wider than the prose steps'.
 const GAP = 10, EDGE = 12, WIDTH = 288, TOOLS_WIDTH = 336, PAD = 4, START_DELAY = 700;
@@ -74,8 +73,9 @@ export function FirstRunTour({ c, onRun }: { c: TabtalkController; onRun: (team:
       <li><ImageIcon aria-hidden="true" /><b>{t('extension.copy.image')}</b><p>{t('extension.tour.image')}</p></li>
       <li><Scissors aria-hidden="true" /><b>{t('extension.privacy.feature_shot')}</b><p>{t('extension.tour.shot')}{shotKeys.length > 0 && <KeyCaps keys={shotKeys} />}</p></li>
       <li><Gift aria-hidden="true" /><b>{t('extension.wallet.packet')}</b><p>{t('extension.tour.packet')}</p></li>
-      <li><DanmakuIcon /><b>{t('extension.room.name')}</b><p>{t('extension.tour.room')}</p></li>
+      <li><Megaphone aria-hidden="true" /><b>{t('extension.member.callKey')}</b><p>{t('extension.tour.call')}</p></li>
     </ul> },
+    danmaku: { title: t('extension.room.name'), body: <p>{t('extension.tour.danmaku')}</p> },
     invite: { title: t('extension.tour.inviteTitle'), body: <p>{t('extension.tour.invite')}</p> },
   };
 
@@ -87,7 +87,7 @@ export function FirstRunTour({ c, onRun }: { c: TabtalkController; onRun: (team:
   useEffect(() => {
     const root = layer.current?.closest('[data-tabtalk-app]') ?? null;
     const timer = setTimeout(() => {
-      const found = (['share', 'site', 'tools', 'invite'] as const).filter(anchor => anchorOf(root, anchor));
+      const found = (['share', 'site', 'tools', 'danmaku', 'invite'] as const).filter(anchor => anchorOf(root, anchor));
       setApp(root);
       setAnchors(found);
       // Nothing on screen to point at: the tour has nothing to say and counts as seen.

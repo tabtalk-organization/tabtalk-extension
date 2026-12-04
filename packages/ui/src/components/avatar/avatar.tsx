@@ -30,7 +30,8 @@ function AvatarImage({ src }: { src: string }) {
 export function Avatar({ name, fallbackLabel, src, size = "md", shape = "circle", fit = "cover", className }: AvatarProps) {
   const initials = avatarInitials(name);
   return <span className={clsx(styles.avatar, className)} data-slot="avatar" data-size={size} data-shape={shape} data-fit={fit} role="img" aria-label={name.trim() || fallbackLabel} title={name.trim() || fallbackLabel}>
-    <span aria-hidden="true">{initials || <UserRound size={16} />}</span>
+    {/* Initials are drawn from an attribute, not text: they stand in for a picture, so they never read as a visible label of the control around them. */}
+    <span aria-hidden="true" data-initials={initials || undefined}>{initials ? null : <UserRound size={16} />}</span>
     {src && <AvatarImage key={src} src={src} />}
   </span>;
 }

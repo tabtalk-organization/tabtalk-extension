@@ -38,3 +38,5 @@
 .remove.remove { position: absolute; top: -9px; right: -7px; width: 24px; min-width: 24px; height: 24px; min-height: 24px; padding: 0; border-radius:50%; background: var(--ui-canvas); }
 
 .details.details { min-height:28px; height:28px; padding:0 10px; font-size:var(--ui-type-footnote); font-weight:600; white-space:nowrap; }
+/* A narrow card (a 320px panel) keeps the name and address readable: the button keeps its icon and its accessible name, and drops the word. */
+@container asset-card (max-width: 190px) { .details.details { width:28px; padding:0; } .detailsText { display:none; } }

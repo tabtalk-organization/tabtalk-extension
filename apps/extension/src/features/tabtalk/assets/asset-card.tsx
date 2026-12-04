@@ -34,8 +34,8 @@ export function AssetCard({ view, onOpen, onRemove, chain }: { view: Viewing; on
         <span className={a.meta}>{asset && view.address ? <span className={a.address} title={view.address}><FitAddress address={view.address} /></span> : <span className={a.host}>{hostOf(view.url)}</span>}</span>
       </div>
       {asset
-        ? <Button size="sm" variant="surface" className={a.details} onClick={onOpen} aria-label={t('extension.dynamic.viewToken', { name })}><MessagesSquare size={13} aria-hidden="true" />{t('extension.copy.details')}</Button>
-        : <Button size="sm" variant="surface" className={a.details} onClick={() => window.open(view.url, '_blank', 'noopener,noreferrer')} aria-label={`${t('extension.top.open')} · ${hostOf(view.url)}`}>{t('extension.top.open')}<ArrowUpRight size={13} aria-hidden="true" /></Button>}
+        ? <Button size="sm" variant="surface" className={a.details} onClick={onOpen} aria-label={t('extension.dynamic.viewToken', { name })}><MessagesSquare size={13} aria-hidden="true" /><span className={a.detailsText}>{t('extension.copy.details')}</span></Button>
+        : <Button size="sm" variant="surface" className={a.details} onClick={() => window.open(view.url, '_blank', 'noopener,noreferrer')} aria-label={`${t('extension.top.open')} · ${hostOf(view.url)}`}><span className={a.detailsText}>{t('extension.top.open')}</span><ArrowUpRight size={13} aria-hidden="true" /></Button>}
     </div>
     {onRemove && <IconButton label={t('extension.copy.removeCard')} size="sm" variant="surface" className={a.remove} onClick={onRemove}><X size={13} /></IconButton>}
   </div>;

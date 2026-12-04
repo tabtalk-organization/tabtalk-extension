@@ -91,7 +91,7 @@ const noticeShown = (text?: string) => [...host.querySelectorAll('[data-sonner-t
 function assert(value: unknown, name: string): void { if (!value) throw Error(name); checks.push(name); output.textContent = JSON.stringify({ status: 'running', checks, error: null }, null, 2); }
 function query<T extends Element = HTMLElement>(selector: string, within: ParentNode = host): T { const found = within.querySelector<T>(selector); if (!found) throw Error(`Missing element: ${selector}`); return found; }
 function buttons(within: ParentNode = document) { return [...within.querySelectorAll<HTMLButtonElement>('button')].filter(b => b.checkVisibility()); }
-function button(label: string, within: ParentNode = document) { const found = buttons(within).find(b => b.getAttribute('aria-label') === label || b.textContent?.trim() === label || b.querySelector('strong')?.textContent === label); if (!found) throw Error(`Missing button: ${label}; available: ${buttons(within).map(b => b.getAttribute('aria-label') || b.textContent?.trim()).join(' | ')}`); return found; }
+function button(label: string, within: ParentNode = document) { const found = buttons(within).find(b => b.getAttribute('aria-label') === label || b.textContent?.trim() === label || b.querySelector('strong')?.textContent === label || b.querySelector('[class*=visuallyHidden]')?.textContent === label); if (!found) throw Error(`Missing button: ${label}; available: ${buttons(within).map(b => b.getAttribute('aria-label') || b.textContent?.trim()).join(' | ')}`); return found; }
 async function click(label: string, within: ParentNode = document) { button(label, within).click(); await wait(); }
 async function clickKey(key: string) { await click(t(key)); }
 async function input(el: HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement, value: string) { Object.getOwnPropertyDescriptor(el instanceof HTMLSelectElement ? HTMLSelectElement.prototype : el instanceof HTMLTextAreaElement ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype, 'value')!.set!.call(el, value); el.dispatchEvent(new Event(el instanceof HTMLSelectElement ? 'change' : 'input', { bubbles: true })); await wait(30); }
@@ -182,7 +182,7 @@ async function headerChecks() {
     await reset('header', () => { state.data.people.forEach((p, i) => { p.presence = i <= count ? i === 1 ? 'away' : 'active' : undefined; }); });
     // One line: after the squad name, who is here — online faces (two, then +N) or the member count; it gives way to the name and finally folds into a badge on the avatar.
     const member = host.querySelector<HTMLButtonElement>('header button[data-kind]');
-    assert(member?.dataset.kind === (count ? 'online' : 'members') && member.getAttribute('aria-label')?.includes(`${count ? count + 1 : 1}`), `The header counts ${count} online teammates plus the current user`);
+    assert(member?.dataset.kind === (count ? 'online' : 'members') && member.querySelector('[class*=visuallyHidden]')?.textContent?.includes(`${count ? count + 1 : 1}`), `The header counts ${count} online teammates plus the current user`);
     if (!member) throw Error('Online member control missing');
     assert(await settled(() => member.querySelectorAll('img').length === Math.min(count ? count + 1 : 0, 2)), `The header draws the correct number of faces for ${count} teammates`);
     if (count >= 2) assert(member.querySelector('[data-person-avatar]')?.getAttribute('title')?.startsWith('Mia'), 'Active teammates appear before away teammates');

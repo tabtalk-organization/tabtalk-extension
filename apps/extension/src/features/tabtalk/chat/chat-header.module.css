@@ -13,10 +13,11 @@
 .teamOption[data-former] [data-team-avatar] { filter:grayscale(1); opacity:.6; }
 .teamOption[data-former] .teamOptionLabel { display:flex; flex-direction:column; color:var(--ui-text-secondary); }
 .teamOption[data-former] .teamOptionLabel small { font-size:var(--ui-type-caption); line-height:16px; color:var(--ui-ink-muted); }
-/* The list ends on a real hairline; the two actions below sit side by side at equal width. */
+/* The list ends on a real hairline; the two actions below sit side by side, sharing the width, while both labels fit on one line
+   (the short Chinese labels); when they do not ("Add a squad · Discover squads 2") each takes its own full row. A label never wraps. */
 .rule { height:1px; border:0; background:var(--ui-border-soft); margin:6px 8px; }
-.teamActions { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:6px; padding:0 2px 2px; }
-.teamActions > button { min-width:0; padding-inline:8px; font-size:var(--ui-type-callout); }
+.teamActions { display:flex; flex-wrap:wrap; gap:6px; padding:0 2px 2px; }
+.teamActions > button { flex:1 1 0; min-width:max-content; padding-inline:10px; font-size:var(--ui-type-callout); white-space:nowrap; }
 @media (prefers-reduced-motion:reduce) { .teamOption { transition:none; } }
 /* The chat header: one 52px row on one line — the title on the left (32px avatar, the name, then who is here), then 36px controls on one
    top edge: search (← back on the danmaku page), the page capsule and ⋯. The two grey groups stand 8px apart so they never

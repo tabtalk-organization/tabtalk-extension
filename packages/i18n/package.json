@@ -17,6 +17,6 @@
   },
   "dependencies": {
     "@tabtalk/shared": "*",
-    "use-intl": "4.14.7"
+    "use-intl": "4.15.1"
   }
 }

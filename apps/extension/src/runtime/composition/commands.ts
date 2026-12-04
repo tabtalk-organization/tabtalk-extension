@@ -1,7 +1,7 @@
 import { message as uiMessage,MessageError,type TextMessage } from '@tabtalk/i18n';
 
 export const AUTH_CANCEL_COMMANDS = new Set(['account-discard', 'signup-cancel', 'logout']);
-export const AUTH_SETUP_COMMANDS = new Set(['account-generate', 'account-create', 'account-login', 'account-import']);
+export const AUTH_SETUP_COMMANDS = new Set(['account-generate', 'account-create', 'account-login', 'account-import', 'login-device-remove']);
 
 export const SERIAL_COMMANDS = new Set([
   'account-generate',
@@ -10,6 +10,7 @@ export const SERIAL_COMMANDS = new Set([
   'account-create',
   'account-login',
   'account-import',
+  'login-device-remove',
   'password-set',
   'mnemonic-reveal',
   'device-remove',
