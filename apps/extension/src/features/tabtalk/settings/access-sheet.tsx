@@ -19,10 +19,10 @@ import { captureSocialUi, useSocialUi } from '../annotations/social-state';
 import { Sheet } from '@tabtalk/ui/sheet';
 import { SiteFace, SiteLogo } from '../assets/site-logo';
 import { siteCategories, siteCategory, siteOf, siteTags, type Site, type SiteCategory } from './site-catalog';
-import { Tooltip } from '@tabtalk/ui/tooltip';
 import { siteAllowed, useGrants } from './use-grants';
 import type { TabtalkController } from '../app/use-tabtalk';
 import s from './access-sheet.module.css';
+import frame from '../ui/sheet-frame.module.css';
 import { openRoom, roomView, roomsOn, tabRoomKey } from '../rooms/rooms';
 import { Faces } from '../rooms/danmaku-view';
 import { tokenStats } from '../assets/token-data';
@@ -47,14 +47,15 @@ function Group({ title, children }: { title: string; children: ReactNode }) {
 }
 
 /**
- * Add sites: search, Select all for what is shown, categories, a two-column grid of tiles, then one Add for every selected site — a
- * single Chrome prompt. Sites Chrome already allows are grey and cannot be picked.
+ * Add sites: search, categories, then one list — the sites that recognize token pages under their own heading with Select all for them,
+ * then the others — and one Add for every selected site, a single Chrome prompt. Sites Chrome already allows read Added and cannot be
+ * picked. At the foot, for whoever would rather not pick, Allow all sites opens its own sheet.
  */
 export function SitePicker({ c }: { c: TabtalkController }) {
   const request = useSocialUi().site;
   const session = captureSocialUi();
   const close = () => { if (session.snapshot()?.site === request) session.set({ site: undefined }); };
-  return <Sheet open={Boolean(request)} onOpenChange={open => { if (!open) close(); }} boundarySelector="[data-tabtalk-app]" aria-labelledby="site-picker-title" className={`${s.sheet} ${s.picker}`}>
+  return <Sheet open={Boolean(request)} onOpenChange={open => { if (!open) close(); }} boundarySelector="[data-tabtalk-app]" aria-labelledby="site-picker-title" className={`${frame.sheet} ${s.picker}`}>
     {request && <Picker key={siteRequestId(request)} c={c} request={request} onClose={close} />}
   </Sheet>;
 }
@@ -93,7 +94,8 @@ function Picker({ c, request, onClose }: { c: TabtalkController; request: Reques
     : filter === 'all' ? all : all.filter(site => siteCategory(site.domain) === filter))
     .map(site => ({ site, token: siteTags(site.domain).token })).sort((a, b) => Number(b.token) - Number(a.token));
   const custom = host && !all.some(site => site.domain === host) ? host : undefined;
-  const open = shown.filter(({ site }) => !on(site.domain)).map(({ site }) => site.domain);
+  const tokens = shown.filter(({ token }) => token), others = shown.filter(({ token }) => !token);
+  const open = tokens.filter(({ site }) => !on(site.domain)).map(({ site }) => site.domain);
   const every = open.length > 0 && open.every(domain => selected.includes(domain));
   const filters = (['all', ...siteCategories] as const).filter(id => id === 'all' || all.some(site => siteCategory(site.domain) === id));
 
@@ -121,44 +123,52 @@ function Picker({ c, request, onClose }: { c: TabtalkController; request: Reques
       request.then?.();
     }, () => { if (current()) c.setNotice(uiMessage('extension.sites.denied')); }).finally(() => { if (current()) setBusy(false); });
   }
+  function allowAll() {
+    if (session.snapshot()?.site === request) session.set({ site: undefined, allSites: true });
+  }
+  const row = (site: Site) => {
+    const done = on(site.domain), picked = !done && selected.includes(site.domain);
+    return <button key={site.domain} type="button" className={s.pick} disabled={done} data-done={done || undefined} aria-pressed={done ? undefined : picked} onClick={() => toggle(site.domain)}>
+      <SiteLogo site={site} />
+      <span className={s.pickText}><span className={s.pickName}>{site.name}</span>{site.name !== site.domain && <span className={s.pickHost}>{site.domain}</span>}</span>
+      {done ? <span className={s.added}>{t('extension.sites.addedState')}</span> : <span className={s.box} aria-hidden="true">{picked && <Check size={12} strokeWidth={3} />}</span>}
+    </button>;
+  };
   const one = selected.length === 1 ? all.find(site => site.domain === selected[0]) : undefined;
 
   return <>
     {grants.error && <InlineFeedback tone="error" action={{ label: t('common.retry'), onClick: grants.retry }}>{t('common.error')}</InlineFeedback>}
     <div className={s.top}>
-    <header className={s.head}>
-      <h2 id="site-picker-title" className={s.title}>{t('extension.sites.add')}</h2>
-      <IconButton size="sm" variant="quiet" className={s.close} label={t('common.close')} onClick={onClose}><X size={16} /></IconButton>
+    <header className={frame.head}>
+      <h2 id="site-picker-title" className={frame.title}>{t('extension.sites.add')}</h2>
+      <IconButton size="sm" variant="quiet" className={frame.close} label={t('common.close')} onClick={onClose}><X size={16} /></IconButton>
     </header>
     <div className={s.searchRow}>
       <Input type="search" enterKeyHint="done" aria-label={t('extension.sites.search')} leadingIcon={<Search size={16} />} placeholder={t('extension.sites.search')} value={query}
         onChange={event => setQuery(event.target.value)}
         onKeyDown={event => { if (event.key === 'Enter' && !event.nativeEvent.isComposing && host) { event.preventDefault(); addTyped(host); } }} />
-      <Button size="sm" disabled={!open.length} onClick={selectShown}>{t(every ? 'extension.sites.clearAll' : 'extension.sites.selectAll')}</Button>
     </div>
     {!q && <div className={s.chips} role="radiogroup" aria-label={t('extension.web.category')}>
       {filters.map(id => <button key={id} type="button" role="radio" aria-checked={filter === id} onClick={() => setFilter(id)}>{t(`extension.web.category_${id}`)}</button>)}
     </div>}
     </div>
-    <div className={s.grid}>
-      {custom && <button type="button" className={s.tile} data-custom onClick={() => addTyped(custom)}>
+    <div className={s.list}>
+      {custom && <div className={s.listCard}><button type="button" className={s.pick} data-custom onClick={() => addTyped(custom)}>
         <span className={s.customMark} aria-hidden="true"><Plus size={16} /></span>
-        <span className={s.tileText}><span className={s.tileName}>{t('extension.sites.addCustom', { host: custom })}</span></span>
-      </button>}
-      {shown.map(({ site, token }) => {
-        const done = on(site.domain), picked = !done && selected.includes(site.domain);
-        const tile = <button key={site.domain} type="button" className={s.tile} disabled={done} data-done={done || undefined} aria-pressed={picked} onClick={() => toggle(site.domain)}>
-          <SiteLogo site={site} off={done} />
-          <span className={s.tileText}>
-            <span className={s.tileName}>{site.name}</span>
-            {(token || site.name !== site.domain) && <span className={s.tileLine}>{token && <span className={s.tag}>{t('extension.settings.tagToken')}</span>}{site.name !== site.domain && <span className={s.tileHost}>{site.domain}</span>}</span>}
-          </span>
-          <span className={s.mark} aria-hidden="true">{(done || picked) && <Check size={11} strokeWidth={3} />}</span>
-        </button>;
-        return token ? <Tooltip key={site.domain} content={t('extension.sites.tokenTip')}>{tile}</Tooltip> : tile;
-      })}
+        <span className={s.pickText}><span className={s.pickName}>{t('extension.sites.addCustom', { host: custom })}</span></span>
+      </button></div>}
+      {tokens.length > 0 && <section className={s.section} aria-label={t('extension.sites.tokenSection')}>
+        <div className={s.sectionHead}><span>{t('extension.sites.tokenSection')}</span>
+          <button type="button" className={s.selectAll} disabled={!open.length} onClick={selectShown}>{t(every ? 'extension.sites.clearAll' : 'extension.sites.selectAll')}</button></div>
+        <div className={s.listCard}>{tokens.map(({ site }) => row(site))}</div>
+      </section>}
+      {others.length > 0 && <section className={s.section} aria-label={t('extension.sites.otherSection')}>
+        {tokens.length > 0 && <div className={s.sectionHead}><span>{t('extension.sites.otherSection')}</span></div>}
+        <div className={s.listCard}>{others.map(({ site }) => row(site))}</div>
+      </section>}
+      {q && !shown.length && !custom && <p className={s.empty}>{t('extension.web.noMatch')}</p>}
+      {!grants.broad && <p className={s.allowAll}><Globe2 size={15} aria-hidden="true" />{t('extension.sites.allowAllLead')}<button type="button" aria-haspopup="dialog" onClick={allowAll}>{t('extension.sites.allowAll')}</button></p>}
     </div>
-    {q && !shown.length && !custom && <p className={s.empty}>{t('extension.web.noMatch')}</p>}
     <footer className={s.foot}>
       <Button variant="solid" size="lg" className={s.primary} disabled={!selected.length || busy} aria-busy={busy || undefined} onClick={add}>
         {!selected.length ? t('extension.sites.choose') : one ? t('extension.sites.addOne', { name: one.name }) : <CountText text={t('extension.sites.addMany', { count: selected.length })} value={selected.length} />}
@@ -180,12 +190,12 @@ export function GrantSheet({ c }: { c: TabtalkController }) {
   const unusable = pageUnusable(c);
   const host = unusable ? undefined : c.pageHost;
   const site = host ? pageSite(c) : undefined;
-  return <Sheet open={open} onOpenChange={open => { if (!open) close(); }} boundarySelector="[data-tabtalk-app]" aria-labelledby="grant-sheet-title" className={s.sheet}>
+  return <Sheet open={open} onOpenChange={open => { if (!open) close(); }} boundarySelector="[data-tabtalk-app]" aria-labelledby="grant-sheet-title" className={frame.sheet}>
     {open && <div key={host ?? ''} className={s.swap}>
-      <header className={s.head}>
+      <header className={frame.head}>
         <SiteFace site={site} className={s.headLogo} />
-        <h2 id="grant-sheet-title" className={s.title}>{site?.name ?? t('extension.web.thisPage')}{host && site?.name !== host && <small>{host}</small>}</h2>
-        <IconButton size="sm" variant="quiet" className={s.close} label={t('common.close')} onClick={close}><X size={16} /></IconButton>
+        <h2 id="grant-sheet-title" className={frame.title}>{site?.name ?? t('extension.web.thisPage')}{host && site?.name !== host && <small>{host}</small>}</h2>
+        <IconButton size="sm" variant="quiet" className={frame.close} label={t('common.close')} onClick={close}><X size={16} /></IconButton>
       </header>
       {host ? <SiteControls c={c} host={host}><PageToken c={c} onOpen={close} /></SiteControls> : <p className={s.note}>{t(unusable ? 'extension.web.pageUnusable' : 'extension.web.siteLoading')}</p>}
     </div>}
@@ -231,7 +241,7 @@ export function SiteControls({ c, host, children }: { c: TabtalkController; host
 }
 
 /**
- * Allow all sites, from the bottom of site: what every site gains and Chrome's own words, then Allow — Chrome asks in the same click.
+ * Allow all sites, from the foot of Add sites: what every site gains and Chrome's own words, then Allow — Chrome asks in the same click.
  * The sites added one by one stay granted underneath.
  */
 export function AllSitesSheet({ c }: { c: TabtalkController }) {
@@ -250,12 +260,12 @@ export function AllSitesSheet({ c }: { c: TabtalkController }) {
     const current = () => session.current() && c.ownsAccess() && opening.current === id && session.snapshot() === completion;
     void requestAllSites().then(allowed => { if (current()) { c.setNotice(uiMessage(allowed ? 'extension.sites.allowedAll' : 'extension.sites.denied')); } }, () => { if (current()) { c.setNotice(uiMessage('extension.sites.denied')); } });
   }
-  return <Sheet open={open} onOpenChange={open => { if (!open) close(); }} boundarySelector="[data-tabtalk-app]" aria-labelledby="all-sites-title" className={s.sheet}>
+  return <Sheet open={open} onOpenChange={open => { if (!open) close(); }} boundarySelector="[data-tabtalk-app]" aria-labelledby="all-sites-title" className={frame.sheet}>
     {open && <>
-      <header className={s.head}>
+      <header className={frame.head}>
         <span className={s.target} aria-hidden="true"><Globe2 size={16} /></span>
-        <h2 id="all-sites-title" className={s.title}>{t('extension.sites.allSites')}</h2>
-        <IconButton size="sm" variant="quiet" className={s.close} label={t('common.close')} onClick={close}><X size={16} /></IconButton>
+        <h2 id="all-sites-title" className={frame.title}>{t('extension.sites.allSites')}</h2>
+        <IconButton size="sm" variant="quiet" className={frame.close} label={t('common.close')} onClick={close}><X size={16} /></IconButton>
       </header>
       <Group title={t('extension.sites.allowAllAnywhere')}>
         <Fact icon={<Layers size={16} />}>{t('extension.settings.interaction')}</Fact>

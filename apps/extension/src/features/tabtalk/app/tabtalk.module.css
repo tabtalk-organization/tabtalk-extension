@@ -15,7 +15,7 @@
 /* Other teams and invites mark the switcher: @N for mentions, otherwise a dot in place of the chevron. */
 .nameMention { flex:none; min-width:18px; height:18px; padding:0 6px; border-radius:var(--ui-radius-pill); background:var(--ui-accent); color:var(--ui-on-accent); font-size:var(--ui-type-caption); font-weight:600; line-height:18px; letter-spacing:0; text-align:center; }
 .nameDot { flex:none; width:8px; height:8px; margin-inline:3px; border-radius:50%; background:var(--ui-text-primary); }
-.teamSelect { display:flex; align-items:center; gap:6px; min-width:0; max-width:100%; margin:-3px -5px; padding:3px 5px; border:0; border-radius:var(--ui-radius-m); corner-shape:var(--ui-corner-shape); background:none; color:inherit; font-weight:600; letter-spacing:-.025em; font-size:var(--ui-type-title); transition:background .18s; }
+.teamSelect { display:flex; align-items:center; gap:6px; min-width:0; max-width:100%; margin:-3px -5px; padding:3px 5px; border:0; border-radius:var(--ui-radius-m); corner-shape:var(--ui-corner-shape); background:none; color:inherit; font-weight:600; letter-spacing:-.02em; font-size:var(--ui-type-headline); transition:background .18s; }
 .teamSelect:hover { background:var(--ui-control-surface); }
 .teamSelect span { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .teamSelect svg { flex-shrink:0; }
@@ -72,8 +72,6 @@
 .composer .assetCard { background:var(--ui-canvas); width:100%; margin:0 0 12px; box-shadow:none; }
 .replyDraft { display:flex; align-items:center; gap:8px; margin:-4px 0 8px; color:var(--ui-ink-muted); font-size:var(--ui-type-caption); }
 .replyDraft span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; flex:1; }
-.draftConflict { display:flex; flex-direction:column; gap:4px; margin:0 6px 10px; padding-bottom:8px; border-bottom:0; color:var(--ui-text-secondary); font-size:var(--ui-type-footnote); line-height:18px; }
-.draftConflict>div { display:flex; flex-wrap:wrap; gap:4px 16px; }
 .imageDraft { display:flex; align-items:center; gap:8px; padding:4px 0 10px; font-size:var(--ui-type-footnote); }
 .imageDraft img { width:48px; height:48px; object-fit:cover; border-radius:var(--ui-radius-m); corner-shape:var(--ui-corner-shape); }
 .imageDraft span { flex:1; min-width:0; overflow-wrap:anywhere; }
@@ -106,14 +104,18 @@
 .row:active { background-color:var(--ui-control-recess); }
 .secondaryBody>.row { border-radius:var(--ui-radius-l); corner-shape:var(--ui-corner-shape); background:var(--ui-control-surface); }
 .inlineActions { display:flex; gap:18px; align-items:center; }
-.memberRow { display:flex; align-items:center; gap:12px; min-height:56px; padding:8px 14px; }
-.memberRow>div { flex:1; min-width:0; }
 .requestRow strong { font-size:var(--ui-type-body); font-weight:500; }
 .requestRow { display:flex; align-items:flex-start; gap:12px; padding:14px; border-radius:var(--ui-radius-l); corner-shape:var(--ui-corner-shape); background:var(--ui-control-surface); }
 .requestRow>div { min-width:0; flex:1; }
 .requestRow p { font-size:var(--ui-type-callout); line-height:20px; margin:4px 0; overflow-wrap:anywhere; }
 .requestRow small { color:var(--ui-text-secondary); font-size:var(--ui-type-footnote); }
 .requestRow .inlineActions { justify-content:flex-end; gap:8px; margin-top:12px; }
+/* Search: back and the field share the header row; results group by day, each day a caption (day, count) over its rows. */
+.searchHeader { gap:4px; min-height:56px; padding:10px 16px 6px 10px; }
+.searchField { flex:1; min-width:0; }
+.searchDay { display:flex; flex-direction:column; gap:6px; }
+.searchDay > .listCaption { margin:0 2px; }
+.searchDay + .searchDay { margin-top:10px; }
 .searchResult { display:flex; gap:12px; width:100%; text-align:left; border:0; padding:12px 14px; background:none; color:inherit; transition:background-color .18s; }
 .searchResult:hover { background-color:var(--ui-control-hover); }
 .searchResult>span:last-child { min-width:0; flex:1; }
@@ -131,11 +133,9 @@
 .empty p { font-size:var(--ui-type-callout); line-height:20px; }
 .empty > button { margin-top:4px; padding:8px 14px; border:0; border-radius:var(--ui-radius-pill); background:var(--ui-control-surface); color:var(--ui-text-primary); font-size:var(--ui-type-callout); font-weight:500; }
 .empty > button:hover { background:var(--ui-control-hover); }
-.aboutHero { display:flex; flex-direction:column; align-items:center; gap:12px; padding:28px 16px 24px; border-radius:var(--ui-radius-xl); corner-shape:var(--ui-corner-shape); background:var(--ui-control-surface); text-align:center; }
-.aboutHero p { color:var(--ui-text-secondary); font-size:var(--ui-type-callout); }
 .danger, .actionButton.danger { color:var(--ui-ink-error); }
 .loadingIcon[data-slot="spinner"] { animation-duration:.8s; }
-@container (max-width:350px) { .header { padding-inline:12px 8px; gap:4px; }.teamIdentity{gap:4px}.selfMessage{padding-inline-start:24px}.teamSelect { font-size:var(--ui-type-body); }.tools{gap:0}.timeline{padding-inline:12px}.secondaryBody{padding-inline:16px}.message{gap:10px}.composerToolbar .tools{gap:2px}.composerWrap{padding-inline:10px} }
+@container (max-width:350px) { .header { padding-inline:12px 8px; gap:4px; }.teamIdentity{gap:4px}.selfMessage{padding-inline-start:24px}.tools{gap:0}.timeline{padding-inline:12px}.secondaryBody{padding-inline:16px}.message{gap:10px}.composerToolbar .tools{gap:2px}.composerWrap{padding-inline:10px} }
 
 .stateGlyph { display:inline-grid; place-items:center; position:relative; width:18px; height:18px; vertical-align:middle; }
 .glyphLayer { display:grid; place-items:center; position:absolute; inset:0; }
@@ -194,6 +194,8 @@
 .token[data-token-size="card"] { --token-size:36px; }
 /* Any other page shows its site's face (SiteLogo) at the token's size, edged like the page capsule's logo. */
 .token[data-kind=website] > span { --logo-size:var(--token-size); border-radius:var(--ui-radius-m); corner-shape:var(--ui-corner-shape); }
+/* A site without artwork shows its first letter on a plate, the same rounded ground a token's initial stands on. */
+.token[data-kind=website] > span:not(:has(img, svg)) { background:var(--ui-control-recess); }
 .token[data-kind=website][data-token-size="xs"] > span { border-radius:var(--ui-radius-xs); corner-shape:var(--ui-corner-shape); font-size:var(--ui-type-caption); }
 .token[data-kind=website][data-token-size="sm"] > span { border-radius:var(--ui-radius-s); corner-shape:var(--ui-corner-shape); }
 .token[data-kind=website][data-token-size="lg"] > span { border-radius:var(--ui-radius-l); corner-shape:var(--ui-corner-shape); font-size:var(--ui-type-headline); }
@@ -271,7 +273,7 @@
 .memberName { display:block; min-width:0; max-width:100%; padding:0; border:0; background:none; color:inherit; font:inherit; text-align:left; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; cursor:pointer; }
 .memberName:hover { text-decoration:underline; text-underline-offset:3px; }
 .sharedTabs { display:flex; gap:4px; padding:4px; background:var(--ui-control-surface); border-radius:var(--ui-radius-l); corner-shape:var(--ui-corner-shape); }
-.sharedTabs>button { flex:1; min-width:0; min-height:36px; border:0; border-radius:calc(var(--ui-radius-l) - 4px); corner-shape:var(--ui-corner-shape); background:none; color:var(--ui-text-secondary); font-size:var(--ui-type-footnote); transition:background .18s,color .18s; }
+.sharedTabs>button { flex:1; min-width:0; min-height:28px; border:0; border-radius:calc(var(--ui-radius-l) - 4px); corner-shape:var(--ui-corner-shape); background:none; color:var(--ui-text-secondary); font-size:var(--ui-type-footnote); transition:background .18s,color .18s; }
 .sharedTabs>button[aria-selected="true"] { background:var(--ui-canvas); box-shadow:none; color:var(--ui-text-primary); }
 .sharedPanel { flex:1 1 auto; min-width:0; display:flex; flex-direction:column; gap:10px; }
 .sharedItem { min-width:0; display:flex; flex-direction:column; gap:10px; padding:10px 10px 6px; border-radius:var(--ui-radius-l); corner-shape:var(--ui-corner-shape); background:var(--ui-control-surface); }
@@ -304,10 +306,8 @@
 .sharedTokenName small { color:var(--ui-text-secondary); font-size:var(--ui-type-footnote); line-height:16px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .sharedToken > :nth-child(2) { pointer-events:none; }
 .sharedToken > :last-child { position:relative; }
-/* Mark all read shows how many it will clear. */
 /* About's version row: the version, then "Update to x" beside it. */
 .versionEnd { display:flex; align-items:center; gap:10px; }
-.menuCount { float:inline-end; margin-inline-start:12px; color:var(--ui-ink-muted); font-size:var(--ui-type-footnote); font-variant-numeric:tabular-nums; }
 /* The next message taking over a departed group head's avatar and name. */
 .takeOver { animation:takeOver .22s cubic-bezier(.22,1,.36,1) both; }
 span.takeOver { display:flex; flex-shrink:0; }

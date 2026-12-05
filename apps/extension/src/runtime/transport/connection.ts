@@ -27,7 +27,7 @@ export const connectionNotices = {
 };
 export function readonlyNotice(reason?: string) {
   const title = reason === 'removed' ? uiMessage('extension.runtime.removedReadonly') : reason === 'dissolved' ? uiMessage('extension.runtime.dissolvedReadonly') : uiMessage('extension.runtime.leftReadonly');
-  return { title, detail: uiMessage('extension.runtime.readonlyDetail') };
+  return { title };
 }
 export function connectionBlock(connection: Connection) {
   const status = connectionStatus(connection);

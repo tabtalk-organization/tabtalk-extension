@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useLocale, useTranslations } from 'use-intl';
 import { clockTime, deadlineTime, errorMessage, localeOrEnglish } from '@tabtalk/i18n';
 import { motion, useReducedMotion } from 'motion/react';
-import { Crown, Minus, Plus, X } from 'lucide-react';
+import { Clock, Crown, Minus, Plus, X } from 'lucide-react';
 import { motionPresets } from '@tabtalk/design/motion';
 import { Button, IconButton } from '@tabtalk/ui/button';
 import { Sheet } from '@tabtalk/ui/sheet';
@@ -20,7 +20,7 @@ import type { TabtalkController } from '../app/use-tabtalk';
 import { PersonAvatar, Token } from '../ui/primitives';
 import { Count, CountText, Pending, DrawnCheck, Rise, Swap } from '../ui/motion-details';
 import { AnimatedAmount, formatTabs, groupTabs } from './amount';
-import { openPayment, usePaymentRequest } from './payment-sheet';
+import { AmountBox, openPayment, usePaymentRequest } from './payment-sheet';
 import { usePacketCoins, type PacketCoins } from './packet-coins';
 import { useText } from '../ui/text';
 import { TeamAvatar } from '../teams/team-avatar';
@@ -39,7 +39,7 @@ export function Envelope({ size = 'md' }: { size?: 'xs' | 'sm' | 'md' | 'lg' }) 
 
 function kindLabel(t: ReturnType<typeof useTranslations>, detail: Detail) {
   const { kind } = detail.packet;
-  return t(kind === 'room' ? 'extension.wallet.kindRoom' : detail.distribution === 'random' ? 'extension.wallet.kindRandom' : 'extension.wallet.kindEqual');
+  return t(kind === 'room' ? 'extension.wallet.roomPacket' : detail.distribution === 'random' ? 'extension.wallet.random' : 'extension.wallet.equal');
 }
 const ended = (packet: Packet, now: number) => packet.status === 'exhausted' || packet.status === 'refunded' || packet.expiresAt <= now;
 const openable = (detail: Detail, now: number) => detail.eligibility === 'eligible' && detail.packet.status === 'active' && detail.packet.expiresAt > now;
@@ -81,8 +81,8 @@ function waitReason(t: ReturnType<typeof useTranslations>, reason: ClaimWait['re
 function useStateLine(c: TabtalkController, detail: Detail, loading?: boolean): { key: string; dim: boolean; line: ReactNode } {
   const t = useTranslations(), { packet } = detail, wait = useClaimWait(detail);
   // Only the sender sees a packet before it is on chain: on its way like a sent message, or failed where it stands.
-  if (packet.status === 'pending') return { key: 'sending', dim: false, line: <span className={p.sending}><Pending />{t('extension.copy.sending')}</span> };
-  if (packet.status === 'failed') return { key: 'failed', dim: true, line: t('extension.wallet.recoveryFailed') };
+  if (packet.status === 'pending') return { key: 'sending', dim: false, line: <span className={p.sending}><Pending />{t('extension.wallet.processing')}</span> };
+  if (packet.status === 'failed') return { key: 'failed', dim: true, line: t('extension.wallet.failedTitle') };
   if (loading) return { key: 'loading', dim: false, line: t('extension.copy.loading') };
   // The room stay counts down on the card itself and turns into "Ready to grab" when it ends.
   if (wait && !detail.myClaim && !ended(packet, c.now)) return { key: 'wait', dim: false, line: <WaitText wait={wait} /> };
@@ -90,18 +90,18 @@ function useStateLine(c: TabtalkController, detail: Detail, loading?: boolean): 
 }
 function readyLine(c: TabtalkController, detail: Detail, t: ReturnType<typeof useTranslations>): { dim: boolean; line: ReactNode } {
   const { packet } = detail;
-  if (detail.myClaim && detail.myClaim.status !== 'failed') return { dim: true, line: t('extension.wallet.claimedAmount', { amount: groupTabs(formatTabs(detail.myClaim.amount)) }) };
-  if (packet.accountId === c.data.self && !ended(packet, c.now)) return { dim: false, line: <CountText text={t('extension.wallet.claimedOf', { claimed: packet.claimedCount, count: packet.count })} value={packet.claimedCount} /> };
+  // A share assigned but not yet in the wallet reads Arriving, the one word every claim uses until it settles.
+  if (detail.myClaim && detail.myClaim.status !== 'failed') return { dim: true, line: t(detail.myClaim.status === 'issued' ? 'extension.wallet.claimSettling' : 'extension.wallet.claimedAmount', { amount: groupTabs(formatTabs(detail.myClaim.amount)) }) };
   if (packet.status === 'exhausted') return { dim: true, line: t('extension.wallet.gone') };
   if (packet.status === 'refunded') return { dim: true, line: t('extension.wallet.refunded') };
   if (packet.expiresAt <= c.now) return { dim: true, line: t('extension.wallet.packetExpired') };
   return { dim: false, line: t(detail.eligibility === 'eligible' ? 'extension.wallet.claim' : `extension.wallet.eligibility.${detail.eligibility}`) };
 }
 
-/** red packet card in chat: red top with the wish and what it means for me now, a quiet foot with the kind; spent packets fade. */
+/** red packet card in chat: red top with the wish and what it means for me now, a quiet foot with the kind and its progress and deadline; spent packets fade. */
 /** `onOpen` lets the timeline own the detail sheet, so the claim notes under the card open the same packet. */
 export function PacketCard({ c, detail, loading, onOpen }: { c: TabtalkController; detail: Detail; loading?: boolean; onOpen?: () => void }) {
-  const t = useTranslations(), reduced = useReducedMotion(), [open, setOpen] = useState(false);
+  const t = useTranslations(), locale = localeOrEnglish(useLocale()), reduced = useReducedMotion(), [open, setOpen] = useState(false);
   const [arriving] = useState(() => Date.now() - detail.packet.createdAt < 5_000);
   const { key, dim, line } = useStateLine(c, detail, loading);
   // Until it is on chain there is nothing to grab or look back on; the card opens the payment still settling, if this panel holds it.
@@ -111,7 +111,7 @@ export function PacketCard({ c, detail, loading, onOpen }: { c: TabtalkControlle
     <motion.button type="button" className={p.card} data-self={detail.packet.accountId === c.data.self || undefined} data-dim={dim || undefined} data-settling={settling || undefined} onClick={tap}
       initial={arriving && !reduced ? { opacity: 0, y: 14, scale: .96 } : false} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ type: 'spring', stiffness: 360, damping: 30 }}>
       <span className={p.cardTop}><Envelope /><span><strong>{loading ? '\u00a0' : detail.blessing || t('extension.wallet.blessingPlaceholder')}</strong><small><Swap k={`${key}:${dim}`}><span>{line}</span></Swap></small></span></span>
-      <span className={p.cardFoot}><span>TABS {t('extension.wallet.packet')}</span><span>{kindLabel(t, detail)}</span></span>
+      <span className={p.cardFoot}><span>{kindLabel(t, detail)}</span>{!settling && !loading && <span>{t('extension.wallet.claimedOf', { claimed: detail.packet.claimedCount, count: detail.packet.count })}{!ended(detail.packet, c.now) && <> · {t('extension.wallet.closesAt', { time: deadlineTime(detail.packet.expiresAt, locale, c.now) })}</>}</span>}</span>
     </motion.button>
     {open && <PacketDetail c={c} id={detail.packet.id} initial={detail} onClose={() => setOpen(false)} />}
   </>;
@@ -310,11 +310,12 @@ export function openPacketForm(c: TabtalkController, target: PacketTarget) {
 }
 
 /**
- * Send red packet: where it goes, the type (squads only), the inputs as one grouped list (Send to, count, amount with its token pill, wish),
- * and the total set large in the space between the list and the button — the one number you are about to send.
+ * Send red packet: the type (squads only), then the amount large on top, the one number you are about to send, with what it means under
+ * it (how many shares, how it splits) and the balance; then where it goes, the count with its limit and the wish; the rule for who may
+ * grab it and what comes back; and the button carrying the total.
  */
 export function PacketPage({ c }: { c: TabtalkController }) {
-  const t = useTranslations(), reduced = useReducedMotion(), wallet = c.live.state.wallet;
+  const t = useTranslations(), wallet = c.live.state.wallet;
   const [target] = useState<PacketTarget>(() => packetTarget ?? { kind: 'team', teamId: c.current });
   const kind = target.kind, room = target.kind === 'room' ? target.key : undefined;
   const team = target.kind === 'team' ? c.teams.find(item => item.id === target.teamId) ?? c.team : c.team;
@@ -333,7 +334,8 @@ export function PacketPage({ c }: { c: TabtalkController }) {
   const nearest = total !== undefined && count > 0 && each ? nearestEqualPacketTotal(total, count, decimals) : total;
   const balance = wallet?.balance?.balance;
   const error = noMates ? t('extension.wallet.noTeammates') : amount && total === undefined || invalid ? t('extension.wallet.invalidAmount') : nearest !== total && nearest !== undefined ? t('extension.wallet.equalAmount', { amount: groupTabs(formatTabs(each ? (nearest / BigInt(count)).toString() : nearest.toString(), decimals)) }) : total !== undefined && balance !== undefined && total > BigInt(balance) ? t('extension.wallet.insufficient') : undefined;
-  const usd = wallet?.price && total !== undefined && BigInt(wallet.price.denominator) > 0n ? (total * BigInt(wallet.price.numerator) * 100n / (10n ** BigInt(decimals) * BigInt(wallet.price.denominator))).toString() : undefined;
+  const totalText = total !== undefined ? groupTabs(formatTabs(total.toString(), decimals)) : undefined;
+  const note = each && totalText && amount ? t('extension.wallet.packetEqualNote', { count, each: groupTabs(amount), total: totalText }) : t('extension.wallet.packetRandomNote', { count });
   async function review() {
     if (busy || !total || error) return;
     const request = requests.capture();
@@ -347,23 +349,16 @@ export function PacketPage({ c }: { c: TabtalkController }) {
       return <button key={value} type="button" role="radio" aria-checked={distribution === value} onClick={() => setDistribution(value)}>
         {t(value === 'random' ? 'extension.wallet.random' : 'extension.wallet.equal')}</button>;
     })}</div>}
-    <motion.div className={p.rows} animate={error && !reduced ? { x: [0, -6, 6, -4, 4, 0] } : { x: 0 }} transition={{ duration: .36 }}>
+    <AmountBox c={c} value={amount} decimals={decimals} onChange={value => { setAmount(value); setInvalid(false); }} error={error} note={note}
+      label={<Swap k={String(each)}>{t(each ? 'extension.wallet.singleAmount' : 'extension.wallet.totalAmount')}</Swap>} />
+    <div className={p.rows}>
       <div className={p.row}><span>{t('extension.wallet.sendTo')}</span>{room
         ? (view => <span className={p.target}><Token view={view} size="xs" waiting={tokenWaiting(c, view)} /><b>{t('extension.room.tab', { name: tokenLabel(view, t, c) })}</b></span>)(roomView(c, room))
         : <span className={p.target}><TeamAvatar team={team} size="xs" /><b>{team.name}</b></span>}</div>
-      <div className={p.row}><span>{t('extension.wallet.count')}</span><Stepper value={count} max={max} onChange={setCount} /></div>
-      <label className={p.row} data-error={error ? true : undefined}>
-        <span><Swap k={String(each)}>{t(each ? 'extension.wallet.singleAmount' : 'extension.wallet.totalAmount')}</Swap></span>
-        <input className={p.rowAmount} inputMode="decimal" placeholder="0" value={amount} onChange={event => { setAmount(event.target.value.replace(/[^\d.]/g, '')); setInvalid(false); }} />
-        <span className={p.pill}>TABS</span>
-      </label>
+      <div className={p.row}><span>{t('extension.wallet.count')} <small>{t('extension.wallet.countMax', { max })}</small></span><Stepper value={count} max={max} onChange={setCount} /></div>
       <label className={p.row}><span>{t('extension.wallet.blessing')}</span><input className={p.rowText} placeholder={t('extension.wallet.blessingPlaceholder')} value={blessing} onChange={event => { if (graphemeLength(event.target.value) <= CHAIN_RULES.blessingLength) setBlessing(event.target.value); }} /></label>
-    </motion.div>
-    <div className={p.totalArea}>
-      <span className={p.totalBig}><AnimatedAmount value={(total ?? 0n).toString()} decimals={decimals} /><small>TABS</small></span>
-      <span className={p.totalSub}><Swap k={error ?? 'ok'}>{error ? <span data-error>{error}</span>
-        : <>{usd !== undefined && <><AnimatedAmount value={usd} decimals={2} prefix="≈ $" minimumFractionDigits={2} maximumFractionDigits={2} /><span className={p.dot}>·</span></>}{balance !== undefined && t('extension.wallet.available', { amount: groupTabs(formatTabs(balance)) })}</>}</Swap></span>
     </div>
-    <div className={`${s.bottom} ${p.submit}`}><Button variant="primary" size="lg" loading={busy} disabled={!wallet?.config?.enabled || !total || Boolean(error)} onClick={() => void review()}>{t('extension.wallet.createPacket')}</Button></div>
+    <p className={p.rule}><Clock aria-hidden="true" /><span>{t(room ? 'extension.wallet.packetRuleRoom' : 'extension.wallet.packetRuleTeam')}</span></p>
+    <div className={`${s.bottom} ${p.submit}`}><Button variant="primary" size="lg" loading={busy} disabled={!wallet?.config?.enabled || !total || Boolean(error)} onClick={() => void review()}>{total && !error && totalText ? t('extension.wallet.createPacketAmount', { amount: totalText }) : t('extension.wallet.createPacket')}</Button></div>
   </div>;
 }

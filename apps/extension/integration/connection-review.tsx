@@ -1,7 +1,7 @@
 import { IntegrationIntl } from './intl';
 import { message as uiMessage } from '@tabtalk/i18n';
 import { reviewStatus } from './review-harness';
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import type { MatrixClient } from 'matrix-js-sdk';
 import { createRoot } from 'react-dom/client';
 import { TabtalkService } from '../src/runtime/composition/core';
@@ -12,6 +12,7 @@ import type { LivePort } from '../src/features/tabtalk/app/live-port';
 import type { TeamSnapshot } from '@tabtalk/shared/contracts/team-model';
 import type { RuntimeDevice } from '../src/runtime/account/device';
 import { TabtalkApp } from '../src/features/tabtalk/app/tabtalk-app';
+import { Banned } from '../src/features/tabtalk/feedback/banned';
 import { emptyDraft, type Draft, type Message } from '../src/domain/chat/model';
 import { tabtalkFixtures } from './fixtures';
 import '@tabtalk/design/fonts.css';
@@ -105,7 +106,8 @@ function Review() {
     state.connection = { ...healthy, service: scene === 'service' || scene === 'empty' || scene === 'readonly' ? 'unavailable' : 'ready', messaging: scene === 'sync' ? 'unavailable' : scene === 'connecting' ? 'connecting' : scene === 'crypto' ? 'failed' : 'ready', networkOnline: scene !== 'network' };
     if (scene === 'readonly') { state.data.teams[0]!.readonly = true; state.data.teams[0]!.readonlyReason = 'removed'; }
     if (scene === 'empty') state.data.teams = [];
-    if (scene === 'login') { state.authenticated = false; state.error = uiMessage('extension.runtime.sessionExpired'); }
+    // login: back on the welcome screen after the service signed this device out; login-restore continues to the phrase step.
+    if (scene === 'login' || scene === 'login-restore') { state.authenticated = false; state.signedOut = 'revoked'; }
     state.drafts[state.preferences.current] = { revision: 1, updatedAt: Date.now(), value: { text: 'This draft stays; send it yourself once reconnected.' } };
     state.data.messages.push({ id: 'uncertain-qa', teamId: state.preferences.current, author: state.data.self, text: 'This message was submitted but not confirmed yet.', time: '12:00', status: 'uncertain', failure: uiMessage('extension.runtime.sendUncertain') });
     return state;
@@ -119,6 +121,12 @@ function Review() {
     }
     return undefined as never;
   };
+  useEffect(() => {
+    if (scene !== 'login-restore') return;
+    const timer = setTimeout(() => document.querySelector<HTMLButtonElement>('[data-screen="welcome"] button[data-variant="primary"]')?.click(), 0);
+    return () => clearTimeout(timer);
+  }, [scene]);
+  if (scene === 'banned' || scene === 'banned-permanent') return <div style={{ height: '100dvh' }}><Banned expiresAt={scene === 'banned' ? Date.UTC(2026, 11, 12, 6) : null} /></div>;
   return <div style={{ height: '100dvh' }}><TabtalkApp live={{ state, command, openPage: async () => {} }} /><script type="application/json" id="connection-result">{JSON.stringify({ passed: true, checks })}</script></div>;
 }
 const root = createRoot(document.getElementById('root')!);

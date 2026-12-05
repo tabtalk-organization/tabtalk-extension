@@ -1,0 +1,27 @@
+/* Favorites: section titles over cards. Every row is one language — a 32px icon column (token or site), the name over a 12px line, one control at
+   its end — so text starts on one edge in every card; a hairline from that edge separates neighbouring rows. */
+.page { display:flex; flex-direction:column; gap:var(--ui-gap-group); min-width:0; }
+.page[data-fill] { flex:1 1 auto; }
+.group { display:flex; flex-direction:column; gap:8px; min-width:0; }
+.title { display:flex; align-items:baseline; justify-content:space-between; gap:8px; margin:0; padding:0 4px; color:var(--ui-text-primary); font-size:var(--ui-type-section); line-height:18px; font-weight:600; }
+.title small { color:var(--ui-text-secondary); font-size:var(--ui-type-footnote); font-weight:400; font-variant-numeric:tabular-nums; }
+.card { display:flex; flex-direction:column; min-width:0; border-radius:var(--ui-radius-l); corner-shape:var(--ui-corner-shape); background:var(--ui-control-surface); overflow:hidden; }
+.row { position:relative; display:grid; grid-template-columns:32px minmax(0, 1fr) auto; align-items:center; gap:12px; min-height:var(--ui-row-h); padding:6px 10px 6px 12px; }
+.row + .row::before { content:""; position:absolute; inset-block-start:0; inset-inline:56px 0; height:1px; background:var(--ui-border-soft); pointer-events:none; }
+.token { display:grid; place-items:center; }
+.token > [data-token-size][data-token-size] { --token-size:32px; }
+.face { display:grid; place-items:center; }
+.face > span { --logo-size:32px; }
+.text, .open { display:flex; flex-direction:column; min-width:0; }
+.text strong, .open strong { overflow:hidden; font-size:var(--ui-type-body); line-height:20px; font-weight:500; text-overflow:ellipsis; white-space:nowrap; }
+.text small, .open small { overflow:hidden; color:var(--ui-text-secondary); font-size:var(--ui-type-footnote); line-height:16px; text-overflow:ellipsis; white-space:nowrap; }
+.open { padding:0; border:0; border-radius:var(--ui-radius-s); corner-shape:var(--ui-corner-shape); background:transparent; color:var(--ui-text-primary); font:inherit; text-align:left; cursor:pointer; }
+.open:hover strong { text-decoration:underline; text-underline-offset:3px; }
+.open:focus-visible { outline:var(--ui-focus-width) solid var(--ui-text-secondary); outline-offset:var(--ui-focus-offset); }
+/* Save / Saved: a pill on the canvas; saved is on, so it takes the accent tint and a filled star. */
+.toggle { display:inline-flex; align-items:center; gap:4px; flex:none; height:var(--ui-target-min); padding:0 12px 0 10px; border:0; border-radius:var(--ui-radius-pill); background:var(--ui-canvas); color:var(--ui-text-primary); font:inherit; font-size:var(--ui-type-footnote); font-weight:600; white-space:nowrap; cursor:pointer; transition:background-color .16s ease, color .16s ease; }
+.toggle[aria-pressed=true] { background:var(--ui-accent-soft); color:var(--ui-ink-accent); }
+.toggle[aria-pressed=true] svg { fill:currentColor; }
+.toggle:focus-visible { outline:none; box-shadow:var(--ui-focus-ring); }
+.hint { margin:0; padding:0 4px; color:var(--ui-text-secondary); font-size:var(--ui-type-footnote); line-height:18px; }
+@media (prefers-reduced-motion:reduce) { .toggle { transition:none; } }

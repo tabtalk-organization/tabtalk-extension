@@ -135,7 +135,10 @@ export function FirstRunTour({ c, onRun }: { c: TabtalkController; onRun: (team:
     return () => observer.disconnect();
   };
 
-  const bounds = app?.getBoundingClientRect() ?? { left: 0, top: 0, width: innerWidth, height: innerHeight };
+  // The bubble fits what is visible: the panel's box clipped to the viewport, so a panel wider than the side panel never pushes it off screen.
+  const rect = app?.getBoundingClientRect() ?? { left: 0, top: 0, width: innerWidth, height: innerHeight };
+  const view = document.documentElement.clientWidth || innerWidth;
+  const bounds = { left: Math.max(0, rect.left), top: rect.top, width: Math.min(rect.left + rect.width, view) - Math.max(0, rect.left), height: rect.height };
   const width = Math.min(anchor === 'tools' ? TOOLS_WIDTH : WIDTH, bounds.width - EDGE * 2);
   // Below the control when it fits, otherwise above; the arrow follows the control's centre.
   const below = target ? target.top + target.height + GAP + height + EDGE <= bounds.top + bounds.height : true;
@@ -164,7 +167,7 @@ export function FirstRunTour({ c, onRun }: { c: TabtalkController; onRun: (team:
             </motion.div>
           </AnimatePresence>
           <footer className={s.footer}>
-            <span className={s.dots} role="img" aria-label={t('extension.tour.progress', { current: index + 1, count })}>{anchors!.map((item, i) => <i key={item} data-on={i === index || undefined} />)}</span>
+            <span className={s.count} role="img" aria-label={t('extension.tour.progress', { current: index + 1, count })}>{index + 1} / {count}</span>
             {!last && <Button size="sm" variant="quiet" onClick={finish}>{t('extension.tour.skip')}</Button>}
             <Button ref={next} size="sm" variant="primary" onClick={advance}>{last ? t('extension.capture.done') : t('extension.wallet.next')}</Button>
           </footer>

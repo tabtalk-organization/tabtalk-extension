@@ -10,7 +10,7 @@ import { PinInput, Field, Input } from '@tabtalk/ui/field';
 import { Dialog } from '@tabtalk/ui/dialog';
 import { Tooltip } from '@tabtalk/ui/tooltip';
 import { Menu, MenuContent, MenuItem, MenuTrigger } from '@tabtalk/ui/menu';
-import { SettingItem } from '../settings/setting-rows';
+import { settingRows as r } from '../settings/setting-rows';
 import { useTextState } from '../ui/text';
 import type { TabtalkController } from '../app/use-tabtalk';
 import s from './team-settings.module.css';
@@ -23,7 +23,8 @@ export function randomInvitePassword() {
   return value;
 }
 
-/** Owner row under the invite link: shows the password itself so it can be read out or copied on its own. */
+/** Owner row under the invite link. Off says what that means (anyone with the link joins) and offers Set; on shows the code itself so it can be read out
+ * or copied on its own. While the link is read it shows a placeholder; when it could not be read (the error sits above) it claims no state. */
 export function InvitePasswordRow({ c, loading, unread = false }: { c: TabtalkController; loading: boolean; unread?: boolean }) {
   const t = useTranslations();
   const password = c.invitePassword;
@@ -39,26 +40,30 @@ export function InvitePasswordRow({ c, loading, unread = false }: { c: TabtalkCo
     try { await navigator.clipboard.writeText(password); setCopiedValue(password); setFailedValue(undefined); } catch { setFailedValue(password); }
   }
   const editor = editing && <InvitePasswordEditor c={c} onClose={() => setEditing(false)} />;
-  // Off is a plain row reading Off; while reading it shows a placeholder, and when the link could not be read (retry sits above) it shows no state at all. On, the code itself is shown with copy beside it.
-  if (loading || unread || !password) return <section aria-label={t('extension.copy.invitePassword')}>
-    <SettingItem icon={<KeyRound size={16} />} title={t('extension.copy.invitePassword')} value={loading ? <span className={s.skeleton} role="status" aria-label={t('extension.copy.reading')} /> : unread ? undefined : t('extension.copy.invitePasswordOff')} disabled={loading || unread} onClick={() => setEditing(true)} />
+  const icon = <span className={r.icon} aria-hidden="true"><KeyRound size={16} /></span>;
+  if (loading || unread || !password) return <>
+    <div className={r.row}>{icon}
+      <span className={r.text}><strong>{t('extension.copy.invitePassword')}</strong>{loading ? <small><span className={s.skeleton} role="status" aria-label={t('extension.copy.reading')} /></small> : !unread && <small>{t('extension.copy.invitePasswordOff')}</small>}</span>
+      <span className={r.end}><Button className={s.pill} size="sm" disabled={loading || unread} onClick={() => setEditing(true)}>{t('extension.copy.setInvitePassword')}</Button></span>
+    </div>
     {editor}
-  </section>;
-  return <section aria-label={t('extension.copy.invitePassword')}>
-    <div className={s.operation}><KeyRound size={16} /><div className={s.operationText}><h2>{t('extension.copy.invitePassword')}</h2><p className={s.passwordValue} translate="no">{password}</p></div>
-      <div className={s.operationActions}>
-        <Button className={s.operationAction} size="sm" aria-label={t('extension.copy.copyInvitePassword')} leadingIcon={copied ? <Check size={14} /> : <Copy size={14} />} onClick={() => void copy()}>{copied ? t('extension.copy.copied') : t('extension.copy.copy')}</Button>
+  </>;
+  return <>
+    <div className={r.row}>{icon}
+      <span className={r.text}><strong>{t('extension.copy.invitePassword')}</strong><small className={s.passwordValue} translate="no">{password}</small></span>
+      <span className={r.end}>
+        <Button className={s.pill} size="sm" aria-label={t('extension.copy.copyInvitePassword')} leadingIcon={copied ? <Check size={14} /> : <Copy size={14} />} onClick={() => void copy()}>{copied ? t('extension.copy.copied') : t('extension.copy.copy')}</Button>
         <Menu boundarySelector="[data-tabtalk-app]" align="end">
           <MenuTrigger asChild><IconButton label={t('extension.copy.invitePasswordActions')} size="sm" variant="quiet"><MoreHorizontal size={16} /></IconButton></MenuTrigger>
           <MenuContent aria-label={t('extension.copy.invitePasswordActions')} className={s.actionMenu}>
           <MenuItem icon={<Pencil size={16} />} onClick={() => { setEditing(true); }}>{t('extension.copy.changeInvitePassword')}</MenuItem>
           <MenuItem icon={<X size={16} />} onClick={() => { c.setConfirmation({ title: uiMessage('extension.copy.turnOffInvitePasswordTitle'), description: uiMessage('extension.copy.turnOffInvitePasswordDescription'), action: uiMessage('extension.copy.turnOffInvitePassword'), confirm: () => c.saveInvitePassword(null) }); }}>{t('extension.copy.turnOffInvitePassword')}</MenuItem>
         </MenuContent></Menu>
-      </div>
+      </span>
     </div>
     {copyFailed && <div className={s.manualCopy}><Input aria-label={t('extension.copy.manualInvitePasswordCopy')} readOnly value={password} onFocus={event => event.currentTarget.select()} /></div>}
     {editor}
-  </section>;
+  </>;
 }
 
 /** Set or change: starts from a random code (or the current one) that the owner may keep, shuffle or overtype. */

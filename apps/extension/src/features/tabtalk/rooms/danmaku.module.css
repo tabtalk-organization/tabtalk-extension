@@ -1,5 +1,9 @@
 /* danmaku: one token's public messages in the chat area, Hot, the people in it and team invites. */
 
+/* Public: a fact about everything said here, not a warning — the public ink on its chip. `md` beside the sheet's title, `sm` beside a section title. */
+.public { display:inline-flex; align-items:center; gap:3px; flex:none; height:16px; padding:0 6px; border-radius:var(--ui-radius-pill); background:var(--ui-public-chip); color:var(--ui-public-ink); font-size:var(--ui-type-caption); font-weight:600; line-height:1; }
+.public[data-size=md] { height:18px; padding:0 7px; }
+
 /* Overlapping faces; teammates ringed. */
 .faces { display:inline-flex; align-items:center; flex:none; }
 .faces > span { display:inline-flex; margin-left:-6px; border-radius:50%; box-shadow:0 0 0 2px var(--ui-canvas); }
@@ -39,10 +43,14 @@
 .row[data-self] .messageHead > b { color:var(--ui-text-primary); }
 /* The line a chat quote opened settles back after its highlight. */
 .row time { flex:none; color:var(--ui-text-secondary); font-size:var(--ui-type-caption); line-height:18px; white-space:nowrap; font-variant-numeric:tabular-nums; }
-.menu { position:absolute; top:0; right:2px; opacity:0; transition:opacity .12s ease; }
-.row:hover .menu, .row:focus-within .menu, .menu:has([aria-expanded=true]) { opacity:1; }
-/* like: the line's last column, at the foot of the text so the hover ⋯ above never covers it. Always shown; the count joins once anyone likes. */
-.like { display:inline-flex; align-self:end; align-items:center; gap:4px; height:24px; min-width:24px; margin:0 -4px -2px 0; padding:0 6px; border:0; border-radius:var(--ui-radius-pill); background:transparent; color:var(--ui-text-secondary); font:inherit; font-size:var(--ui-type-footnote); font-weight:500; line-height:1; font-variant-numeric:tabular-nums; cursor:pointer; transition:color .16s ease, background-color .16s ease; }
+/* The line's end: like (or a red packet's seal) on the row's right edge, level with the first line, so likes and the field share one edge. */
+.end { position:relative; display:flex; align-items:center; justify-content:flex-end; height:24px; margin:-2px -4px 0 0; }
+/* ⋯ takes no column: on hover or focus it floats just left of like, a small round key on the canvas over the words. */
+.menu { position:absolute; top:0; right:calc(100% + 2px); display:flex; border-radius:50%; background:var(--ui-canvas); box-shadow:var(--ui-shadow-floating); opacity:0; pointer-events:none; transition:opacity .12s ease; }
+.menu > button { width:24px; height:24px; min-width:24px; min-height:24px; padding:0; }
+.row:hover .menu, .row:focus-within .menu, .menu:has([aria-expanded=true]) { opacity:1; pointer-events:auto; }
+/* like: always shown; the count joins once anyone likes. */
+.like { display:inline-flex; align-items:center; gap:4px; height:24px; min-width:24px; padding:0 6px; border:0; border-radius:var(--ui-radius-pill); background:transparent; color:var(--ui-text-secondary); font:inherit; font-size:var(--ui-type-footnote); font-weight:500; line-height:1; font-variant-numeric:tabular-nums; cursor:pointer; transition:color .16s ease, background-color .16s ease; }
 .likeIcon { position:relative; display:inline-flex; }
 .likeBurst { position:absolute; left:50%; top:50%; width:0; height:0; pointer-events:none; }
 .likeBurst > i { position:absolute; left:-1.5px; top:-1.5px; width:3px; height:3px; border-radius:50%; background:currentColor; }
@@ -70,27 +78,27 @@ span.like { cursor:default; }
 .board > .hot { border-radius:var(--ui-radius-m); corner-shape:var(--ui-corner-shape); background:transparent; }
 .climbed { position:absolute; inset:0; border-radius:inherit; background:var(--ui-control-hover); pointer-events:none; animation:climbed .9s var(--ui-ease-feedback) both; }
 @keyframes climbed { 0% { opacity:0; } 25% { opacity:1; } 100% { opacity:0; } }
-.hot { position:relative; display:grid; grid-template-columns:18px 32px minmax(0, 1fr) auto 56px; align-items:center; gap:10px; width:100%; min-height:58px; padding:0 6px; border:0; background:transparent; color:var(--ui-text-primary); font:inherit; text-align:left; cursor:pointer; }
+.hot { position:relative; display:grid; grid-template-columns:18px 32px minmax(0, 1fr) auto auto; align-items:center; gap:10px; width:100%; min-height:58px; padding:0 6px; border:0; background:transparent; color:var(--ui-text-primary); font:inherit; text-align:left; cursor:pointer; }
 .hot:last-child { border-bottom:0; }
 .hot:hover { border-radius:var(--ui-radius-m); corner-shape:var(--ui-corner-shape); background:var(--ui-control-hover); }
-.hot > :nth-child(3) { --token-size:32px; }
+.hot > [data-token-size][data-token-size] { --token-size:32px; }
 .hotOpen { position:absolute; inset:0; z-index:1; padding:0; border:0; border-radius:var(--ui-radius-m); corner-shape:var(--ui-corner-shape); background:transparent; cursor:pointer; }
 .hotOpen:focus-visible { outline:none; box-shadow:var(--ui-focus-ring); }
 .rank { color:var(--ui-text-secondary); font:600 var(--ui-type-callout) var(--ui-font-mono); text-align:center; }
 .hot[data-top] .rank { color:var(--ui-text-primary); }
+/* One row language for the ranking and search: the token (its chain is the logo's badge), the name with This page after it, then the count. */
 .hotName { display:flex; flex-direction:column; min-width:0; }
 .hotName strong { display:flex; align-items:center; gap:6px; min-width:0; font-size:var(--ui-type-body); line-height:20px; font-weight:600; }
 .hotToken { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-.hotName small { display:flex; align-items:center; gap:6px; color:var(--ui-text-secondary); font-size:var(--ui-type-footnote); line-height:16px; white-space:nowrap; font-variant-numeric:tabular-nums; }
-.here { flex:none; height:18px; padding:0 6px; border-radius:var(--ui-radius-s); corner-shape:var(--ui-corner-shape); background:var(--ui-accent-soft); color:var(--ui-ink-accent); font-size:var(--ui-type-caption); line-height:18px; font-weight:600; }
-.hotNum { display:flex; flex-direction:column; align-items:flex-end; font-variant-numeric:tabular-nums; }
+.here { flex:none; height:18px; padding:0 6px; border-radius:var(--ui-radius-s); corner-shape:var(--ui-corner-shape); background:var(--ui-selected-surface); color:var(--ui-text-primary); font-size:var(--ui-type-caption); line-height:18px; font-weight:600; }
+/* The count over its unit, always both: a rise is its own small green chip left of the number, never in the unit's place. */
+.hotNum { display:flex; flex-direction:column; align-items:flex-end; min-width:52px; font-variant-numeric:tabular-nums; }
+.hotCount { display:flex; align-items:center; gap:5px; }
 .hotNum b { font-size:var(--ui-type-headline); line-height:19px; font-weight:600; }
-.hotNum small { display:grid; justify-items:end; color:var(--ui-text-secondary); font-size:var(--ui-type-caption); white-space:nowrap; }
-.hotNum small > span { grid-area:1 / 1; transition:opacity .24s var(--ui-ease-feedback), transform .24s var(--ui-ease-feedback); }
-.hotNum small > [data-up] { display:inline-flex; align-items:center; color:var(--ui-ink-success); font-weight:600; opacity:0; transform:translateY(4px); }
-.hotNum[data-rising] small > [data-up] { opacity:1; transform:none; }
-.hotNum[data-rising] small > [data-unit] { opacity:0; transform:translateY(-4px); }
-@media (prefers-reduced-motion: reduce) { .hotNum small > span, .hotNum small > [data-up], .hotNum[data-rising] small > [data-up], .hotNum[data-rising] small > [data-unit] { transition:opacity .12s linear; transform:none; } }
+.hotNum small { color:var(--ui-text-secondary); font-size:var(--ui-type-caption); line-height:16px; white-space:nowrap; }
+.rise { display:inline-flex; align-items:center; height:16px; padding:0 5px; border-radius:var(--ui-radius-pill); background:color-mix(in srgb, var(--ui-ink-success) 12%, transparent); color:var(--ui-ink-success); font:600 var(--ui-type-caption)/16px var(--ui-font-mono); white-space:nowrap; }
+/* The name comes first: a narrow panel drops the faces before the name gives way. */
+@media (max-width:360px) { .hot > .faces { display:none; } .hot { grid-template-columns:18px 32px minmax(0, 1fr) auto; } }
 
 /* Watching list and Blocked */
 .personRow { display:flex; align-items:center; gap:12px; width:100%; min-height:52px; padding:0 14px; border:0; background:transparent; color:var(--ui-text-primary); font:inherit; text-align:left; cursor:pointer; }
@@ -99,32 +107,26 @@ span.like { cursor:default; }
 .personRow strong { overflow:hidden; font-size:var(--ui-type-body); font-weight:600; text-overflow:ellipsis; white-space:nowrap; }
 .personRow small { color:var(--ui-text-secondary); font-size:var(--ui-type-footnote); font-variant-numeric:tabular-nums; }
 .personRow [data-presence] { display:none; }
-.mate { flex:none; height:18px; padding:0 6px; border-radius:var(--ui-radius-s); corner-shape:var(--ui-corner-shape); background:var(--ui-accent-soft); color:var(--ui-ink-accent); font-size:var(--ui-type-caption); line-height:18px; font-weight:600; }
+.mate { flex:none; height:18px; padding:0 6px; border-radius:var(--ui-radius-s); corner-shape:var(--ui-corner-shape); background:var(--ui-selected-surface); color:var(--ui-text-primary); font-size:var(--ui-type-caption); line-height:18px; font-weight:600; }
 .peopleHead { display:flex; align-items:center; gap:12px; min-height:64px; margin-bottom:4px; padding:0 14px; border-radius:var(--ui-radius-l); corner-shape:var(--ui-corner-shape); background:var(--ui-control-surface); }
 .peopleText { display:flex; flex:1; flex-direction:column; min-width:0; }
 .peopleHead strong { overflow:hidden; font-size:var(--ui-type-body); font-weight:600; text-overflow:ellipsis; white-space:nowrap; }
 .peopleHead small { color:var(--ui-text-secondary); font-size:var(--ui-type-footnote); font-variant-numeric:tabular-nums; }
 .unblock.unblock { min-height:28px; height:28px; padding:0 12px; border-radius:var(--ui-radius-pill); font-size:var(--ui-type-footnote); background:var(--ui-canvas); }
 
-/* Invite to squad: choose a team, and the invites received under Add a squad. */
+/* Invite to squad: choose a team. */
 .choices { display:flex; flex-direction:column; gap:6px; margin:0 0 16px; }
 .choice { display:flex; align-items:center; gap:12px; min-height:56px; padding:0 14px; border:0; border-radius:var(--ui-radius-l); corner-shape:var(--ui-corner-shape); background:var(--ui-control-surface); color:var(--ui-text-primary); font:inherit; text-align:left; cursor:pointer; }
 .choice > span:nth-child(2) { display:flex; flex:1; flex-direction:column; min-width:0; }
 .choice strong { overflow:hidden; font-size:var(--ui-type-body); font-weight:600; text-overflow:ellipsis; white-space:nowrap; }
 .choice small { color:var(--ui-text-secondary); font-size:var(--ui-type-footnote); font-variant-numeric:tabular-nums; }
-.choice[aria-checked=true] { background:var(--ui-accent-soft); box-shadow:inset 0 0 0 1.5px color-mix(in srgb, var(--ui-ink-accent) 55%, transparent); }
+.choice[aria-checked=true] { background:var(--ui-selected-surface); box-shadow:inset 0 0 0 1.5px var(--ui-selected-ring); }
 .choice[aria-disabled=true] { cursor:default; opacity:.5; }
 .radio { flex:none; width:18px; height:18px; border-radius:50%; background:var(--ui-canvas); }
-.choice[aria-checked=true] .radio { box-shadow:inset 0 0 0 5px var(--ui-ink-accent); }
+.choice[aria-checked=true] .radio { box-shadow:inset 0 0 0 5px var(--ui-selected-ring); }
 .state { flex:none; color:var(--ui-text-secondary); font-size:var(--ui-type-footnote); font-weight:500; }
 .inviteCancel, .inviteSend { border-radius:var(--ui-radius-pill); font-weight:600; }
 .actions { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
-.invites { display:flex; flex-direction:column; gap:8px; }
-.invite { background:var(--ui-control-surface); display:grid; grid-template-columns:auto minmax(0, 1fr) auto auto; align-items:center; gap:10px; padding:10px 12px; border-radius:var(--ui-radius-l); corner-shape:var(--ui-corner-shape); }
-.invite > span { display:flex; flex-direction:column; min-width:0; }
-.invite strong { overflow:hidden; font-size:var(--ui-type-body); font-weight:600; text-overflow:ellipsis; white-space:nowrap; }
-.invite small { display:flex; align-items:center; gap:4px; overflow:hidden; color:var(--ui-text-secondary); font-size:var(--ui-type-footnote); white-space:nowrap; }
-.invite small [data-presence] { display:none; }
 .count { flex:none; min-width:18px; height:18px; padding:0 5px; border-radius:var(--ui-radius-pill); background:var(--ui-ink-accent); color:var(--ui-canvas); font-size:var(--ui-type-caption); font-weight:600; line-height:18px; text-align:center; font-variant-numeric:tabular-nums; }
 
 /* Danmaku style preview: a still chart with two lines in the chosen size and opacity. */
@@ -150,8 +152,6 @@ span.like { cursor:default; }
 .packetSeal { flex:none; display:inline-grid; place-items:center; min-width:24px; height:24px; padding:0 8px; border:0; border-radius:var(--ui-radius-pill); background:var(--ui-control-surface); color:var(--ui-text-secondary); font:inherit; font-size:var(--ui-type-caption); font-weight:600; white-space:nowrap; cursor:pointer; }
 .packetSeal[data-live] { width:24px; padding:0; border-radius:50%; background:var(--pk-seal); color:var(--pk-seal-ink); font-size:var(--ui-type-footnote); }
 .packetSeal[data-live]:hover { filter:brightness(1.05); }
-/* Keeps the seal in like's column: ⋯'s column stays empty on a red packet line. */
-.packetSpacer { width:24px; }
 /* The red packet I can still grab, in one red bar between the token card and the danmaku: the newest with its wish, +N, the gold Open. */
 .packetStrip { display:flex; align-items:center; gap:8px; width:100%; height:36px; padding:0 6px 0 12px; border:0; border-radius:var(--ui-radius-m); corner-shape:var(--ui-corner-shape); background:var(--pk); color:var(--pk-ink); font:inherit; font-size:var(--ui-type-callout); text-align:left; cursor:pointer; }
 .packetStrip:hover { background:var(--pk-hover); }

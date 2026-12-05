@@ -1,8 +1,19 @@
-/* home and Add a squad: the avatar stage and the name fill the middle; Create and the two other ways in sit at the bottom edge. */
+/* Home with no team and Add a squad: a heading over one card per way in (create, a link, the lobby); left squads below.
+   Create a squad: the avatar stage and the name fill the middle, Create sits at the bottom edge. */
 .start { display:flex; flex-direction:column; flex:1; min-height:0; }
 .start>header { justify-content:space-between; }
 .start>.body { flex:1; min-height:0; overflow:auto; }
-.body { display:flex; flex-direction:column; gap:8px; width:100%; min-height:100%; padding:0 16px 16px; animation:startEnter .28s var(--ui-ease-feedback); }
+.body { display:flex; flex-direction:column; width:100%; padding:0 16px 16px; }
+.paths { display:flex; flex-direction:column; gap:var(--ui-space-3); width:100%; padding-top:var(--ui-space-4); animation:startEnter .28s var(--ui-ease-feedback); }
+.pathsTitle { margin:0 2px var(--ui-space-1); font-size:var(--ui-type-title-l); line-height:28px; font-weight:600; letter-spacing:-.02em; }
+.path { display:flex; align-items:center; gap:var(--ui-space-3); width:100%; min-height:80px; padding:var(--ui-space-3) var(--ui-space-4) var(--ui-space-3) var(--ui-space-3); border:0; border-radius:var(--ui-radius-xl); corner-shape:var(--ui-corner-shape); background:var(--ui-control-surface); color:var(--ui-text-primary); font:inherit; text-align:left; cursor:pointer; transition:background-color .18s; }
+.path:hover { background:var(--ui-control-hover); }
+.path:active { background:var(--ui-control-recess); }
+.path:focus-visible { outline:var(--ui-focus-width) solid var(--ui-text-secondary); outline-offset:var(--ui-focus-offset); }
+.path>img { flex:none; width:56px; height:56px; border-radius:var(--ui-radius-l); corner-shape:var(--ui-corner-shape); background:var(--ui-canvas); object-fit:cover; }
+.path>strong { flex:1; min-width:0; display:flex; align-items:center; font-size:var(--ui-type-headline); line-height:22px; font-weight:600; overflow-wrap:anywhere; }
+.path>svg { flex:none; color:var(--ui-text-secondary); }
+.createBody { display:flex; flex-direction:column; flex:1 0 auto; width:100%; animation:startEnter .28s var(--ui-ease-feedback); }
 .form { --ui-field-surface:var(--ui-control-surface); display:flex; flex-direction:column; flex:1 0 auto; gap:8px; }
 .identity { display:flex; flex-direction:column; justify-content:center; flex:1 0 auto; gap:16px; padding-block:8px; }
 .stage { position:relative; flex:none; height:152px; margin-inline:-16px; overflow:hidden; touch-action:pan-y; user-select:none; cursor:grab; }
@@ -15,8 +26,8 @@
 .stage[data-dragging] .camera { opacity:0; }
 .camera:focus-visible { outline:var(--ui-focus-width) solid var(--ui-text-secondary); outline-offset:var(--ui-focus-offset); }
 .fields { display:flex; flex-direction:column; width:100%; max-width:352px; margin-inline:auto; }
-.fields .name { min-height:48px; text-align:center; font-size:var(--ui-type-title); font-weight:600; }
-.fields .name::placeholder { font-weight:400; }
+.fields .name input { min-height:48px; text-align:center; font-size:var(--ui-type-title); font-weight:600; }
+.fields .name input::placeholder { font-weight:400; }
 .error, .fieldError { margin:8px 0 0; font-size:var(--ui-type-footnote); line-height:16px; color:var(--ui-ink-error); text-align:center; animation:startEnter .2s var(--ui-ease-feedback); }
 .more { display:grid; grid-template-rows:0fr; transition:grid-template-rows .32s var(--ui-ease-feedback); }
 .more>div { min-height:0; overflow:hidden; }
@@ -27,10 +38,8 @@
 .addIntro { align-self:center; display:inline-flex; align-items:center; gap:4px; height:32px; margin-top:4px; padding:0 10px; border:0; border-radius:var(--ui-radius-s); corner-shape:var(--ui-corner-shape); background:none; color:var(--ui-text-secondary); font:inherit; font-size:var(--ui-type-callout); cursor:pointer; transition:background-color .18s, color .18s; }
 .addIntro:hover { background:var(--ui-control-surface); color:var(--ui-text-primary); }
 .addIntro:focus-visible { outline:var(--ui-focus-width) solid var(--ui-text-secondary); outline-offset:var(--ui-focus-offset); }
-.ways { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
-.ways>button { width:100%; min-width:0; padding-inline:8px; white-space:nowrap; }
-.badge { display:inline-flex; align-items:center; justify-content:center; min-width:18px; height:18px; margin-left:6px; padding:0 5px; border-radius:var(--ui-radius-pill); background:var(--ui-accent); color:var(--ui-on-accent); font-size:var(--ui-type-caption); font-weight:600; }
-.former { display:flex; align-items:center; gap:10px; width:100%; min-height:44px; padding:10px 12px; border:0; border-radius:var(--ui-radius-l); corner-shape:var(--ui-corner-shape); background:none; color:var(--ui-text-secondary); font:inherit; font-size:var(--ui-type-callout); text-align:left; cursor:pointer; transition:background-color .18s; }
+.badge { display:inline-flex; align-items:center; justify-content:center; min-width:18px; height:18px; margin-left:6px; padding:0 5px; border-radius:var(--ui-radius-pill); background:var(--ui-solid); color:var(--ui-on-solid); font-size:var(--ui-type-caption); font-weight:600; }
+.former { display:flex; align-items:center; gap:10px; width:100%; min-height:44px; margin-top:var(--ui-space-1); padding:10px 12px; border:0; border-radius:var(--ui-radius-l); corner-shape:var(--ui-corner-shape); background:none; color:var(--ui-text-secondary); font:inherit; font-size:var(--ui-type-callout); text-align:left; cursor:pointer; transition:background-color .18s; }
 .former>span { flex:1; min-width:0; }
 .former small { font-size:var(--ui-type-footnote); font-variant-numeric:tabular-nums; }
 .former:hover { background:var(--ui-control-surface); }
@@ -62,10 +71,11 @@
 .state { display:flex; flex-direction:column; align-items:center; gap:12px; padding:8px 0 20px; font-size:var(--ui-type-headline); }
 .stateMark { display:grid; place-items:center; width:48px; height:48px; border-radius:var(--ui-radius-pill); background:var(--ui-control-surface); color:var(--ui-ink-error); }
 
-/* Left squads: one card of rows, each reopening the read-only history; ··· holds Delete from this device. */
+/* Left squads: one card of rows, each reopening the read-only history with why it ended and until when it is kept; the bin deletes it from this device. */
 .formerList { display:flex; flex-direction:column; border-radius:var(--ui-radius-l); corner-shape:var(--ui-corner-shape); background:var(--ui-control-surface); overflow:hidden; }
-.formerRow { display:flex; align-items:center; gap:4px; padding-right:8px; }
-.formerOpen { flex:1; min-width:0; display:flex; align-items:center; gap:12px; min-height:60px; padding:10px 8px 10px 14px; border:0; background:none; color:var(--ui-text-primary); font:inherit; text-align:left; cursor:pointer; transition:background-color .18s; }
+.formerRow { position:relative; display:flex; align-items:center; gap:4px; padding-right:8px; }
+.formerRow+.formerRow::before { content:""; position:absolute; inset-block-start:0; inset-inline:64px 0; height:1px; background:var(--ui-border-soft); pointer-events:none; }
+.formerOpen { flex:1; min-width:0; display:flex; align-items:center; gap:12px; min-height:var(--ui-row-h); padding:10px 8px 10px 14px; border:0; background:none; color:var(--ui-text-primary); font:inherit; text-align:left; cursor:pointer; transition:background-color .18s; }
 .formerOpen:hover { background:var(--ui-control-hover); }
 .formerOpen:focus-visible { outline:var(--ui-focus-width) solid var(--ui-text-secondary); outline-offset:calc(-1 * var(--ui-focus-width)); }
 .formerFace { filter:grayscale(1); opacity:.6; }
@@ -74,4 +84,4 @@
 .formerText small { font-size:var(--ui-type-footnote); line-height:16px; color:var(--ui-text-secondary); }
 
 @keyframes startEnter { from { opacity:0; transform:translateY(6px); } }
-@media (prefers-reduced-motion:reduce) { .body, .joinBody, .preview, .error, .fieldError { animation:none; } .tile, .camera, .more, .addIntro, .former, .formerOpen { transition:none; } }
+@media (prefers-reduced-motion:reduce) { .paths, .createBody, .joinBody, .preview, .error, .fieldError { animation:none; } .tile, .camera, .more, .addIntro, .path, .former, .formerOpen { transition:none; } }

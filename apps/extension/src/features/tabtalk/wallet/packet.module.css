@@ -1,5 +1,5 @@
 /* red packet: the packet's own colours are an illustration, the same in both themes; everything around it uses product tokens. */
-.envelope, .card, .envDialog, .env, .coins { --packet:#E2543F; --packet-hover:#D94D39; --packet-dim:light-dark(#EFA597, #8E4236); --packet-deep:#C8432F; --packet-flap:#EC6A53; --seal:#F5C55B; --seal-ink:#7A4A06; --packet-ink:#FFF6EA; --packet-scrim:rgb(15 16 20 / 32%); --packet-hover-veil:rgb(255 255 255 / 14%); }
+.envelope, .card, .envDialog, .env, .coins { --packet:#E2543F; --packet-hover:#D94D39; --packet-dim:light-dark(#C9705F, #8E4236); --packet-deep:#C8432F; --packet-flap:#EC6A53; --seal:#F5C55B; --seal-ink:#7A4A06; --packet-ink:#FFF6EA; --packet-scrim:rgb(15 16 20 / 32%); --packet-hover-veil:rgb(255 255 255 / 14%); }
 
 /* The envelope drawing: body, curved flap, seal. */
 .envelope { position:relative; flex:none; display:inline-block; width:28px; height:36px; border-radius:var(--ui-radius-xs); corner-shape:var(--ui-corner-shape); background:var(--packet); overflow:hidden; }
@@ -77,34 +77,27 @@
 .best { display:inline-flex; align-items:center; gap:3px; color:var(--ui-ink-warning); font-size:var(--ui-type-footnote); font-weight:600; }
 .best svg { width:12px; height:12px; }
 
-/* Send red packet: one grouped list of inputs, then the total set large in the middle of the remaining space. */
+/* Send red packet: the amount box on top, one grouped list of the other inputs, the rule, then the button. */
 .form { flex:1; }
 .rows { display:flex; flex-direction:column; border-radius:var(--ui-radius-l); corner-shape:var(--ui-corner-shape); background:var(--ui-control-surface); }
 .row { display:flex; align-items:center; gap:10px; min-height:52px; padding:0 14px; cursor:text; }
-.row > span:first-child { flex:none; width:64px; font-size:var(--ui-type-callout); color:var(--ui-text-secondary); }
+.row > span:first-child { flex:none; min-width:64px; font-size:var(--ui-type-callout); color:var(--ui-text-secondary); }
+.row > span:first-child small { margin-left:4px; font-size:var(--ui-type-footnote); color:var(--ui-ink-muted); }
+.row + .row { box-shadow:inset 0 1px 0 var(--ui-border-soft); }
+.rule { display:flex; align-items:flex-start; gap:8px; margin:0; padding:0 4px; color:var(--ui-text-secondary); font-size:var(--ui-type-footnote); line-height:18px; }
+.rule svg { flex:none; width:14px; height:14px; margin-top:2px; }
 .row > :nth-child(2) { margin-left:auto; }
 .target { display:inline-flex; align-items:center; gap:8px; min-width:0; cursor:default; }
 .target b { min-width:0; overflow:hidden; font-size:var(--ui-type-callout); font-weight:600; white-space:nowrap; text-overflow:ellipsis; }
-.row[data-error] .rowAmount { color:var(--ui-ink-error); }
-.row:focus-within { box-shadow:inset 0 0 0 var(--ui-focus-width) var(--ui-text-secondary); border-radius:var(--ui-radius-l); corner-shape:var(--ui-corner-shape); }
-.rowAmount, .rowText { flex:1; min-width:0; padding:0; border:0; outline:none; background:none; color:var(--ui-text-primary); font:inherit; text-align:right; }
-.rowAmount { font-size:var(--ui-type-title-l); line-height:28px; font-weight:600; font-variant-numeric:tabular-nums; }
-.rowAmount::placeholder, .rowText::placeholder { color:var(--ui-ink-muted); }
-.rowText { font-size:var(--ui-type-callout); }
-.pill { flex:none; display:inline-flex; align-items:center; height:30px; padding:0 10px; border-radius:var(--ui-radius-pill); background:var(--ui-canvas); font-size:var(--ui-type-callout); font-weight:600; }
+.rowText:focus-visible { box-shadow:inset 0 0 0 var(--ui-focus-width) var(--ui-text-secondary); }
+.rowText { flex:1; min-width:0; max-width:64%; height:36px; padding:0 10px; border:0; outline:none; border-radius:var(--ui-radius-s); corner-shape:var(--ui-corner-shape); background:var(--ui-canvas); color:var(--ui-text-primary); font:inherit; font-size:var(--ui-type-callout); text-align:left; }
+.rowText::placeholder { color:var(--ui-ink-muted); }
 .stepper { display:inline-flex; align-items:center; gap:4px; }
 .stepper button { display:grid; place-items:center; width:28px; height:28px; padding:0; border:0; border-radius:50%; background:var(--ui-canvas); color:var(--ui-text-primary); cursor:pointer; }
 .stepper button:disabled { opacity:.4; cursor:default; }
 .stepper button svg { width:14px; height:14px; }
 .stepper b { min-width:32px; text-align:center; font-size:var(--ui-type-body); font-weight:600; font-variant-numeric:tabular-nums; }
-/* The total reads straight under the inputs and the button follows it, one block like a checkout, so no gap opens between them. */
-.totalArea { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px; padding:20px 0 4px; }
-.submit.submit { position:static; margin-top:0; padding-top:0; }
-.totalBig { display:inline-flex; align-items:baseline; gap:8px; font-size:var(--ui-type-page-m); line-height:48px; font-weight:600; letter-spacing:-.03em; font-variant-numeric:tabular-nums; }
-.totalBig small { font-size:var(--ui-type-title); font-weight:600; letter-spacing:0; color:var(--ui-text-secondary); }
-.totalSub { font-size:var(--ui-type-footnote); color:var(--ui-text-secondary); font-variant-numeric:tabular-nums; }
-.totalSub [data-error] { color:var(--ui-ink-error); }
-.dot { margin:0 4px; color:var(--ui-ink-muted); }
+.submit.submit { position:static; margin-top:auto; padding-top:0; }
 
 .stepper button:focus-visible, .envClose:focus-visible, .envLink:focus-visible { outline:var(--ui-focus-width) solid var(--ui-text-secondary); outline-offset:var(--ui-focus-offset); }
 @media (prefers-reduced-motion:reduce) { .card { transition:none; } }

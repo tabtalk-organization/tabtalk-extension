@@ -7,23 +7,22 @@ import { deadlineTime,localeOrEnglish,message as uiMessage,failureText } from '@
 import { useLocale, useTranslations } from 'use-intl';
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { VisuallyHidden } from '@tabtalk/ui/visually-hidden';
-import { Ban, Camera, ChevronRight, ClipboardPaste, Compass, History, Link2, MoreHorizontal, Plus, Settings2, Trash2, UsersRound, X } from 'lucide-react';
+import { Ban, Camera, ChevronRight, ClipboardPaste, History, Link2, Plus, Settings2, Trash2, UsersRound, X } from 'lucide-react';
 import { Button, IconButton } from '@tabtalk/ui/button';
 import { Field, Input, PinInput, Textarea, CharacterCount } from '@tabtalk/ui/field';
 import { Sheet } from '@tabtalk/ui/sheet';
 import { InlineFeedback } from '@tabtalk/ui/inline-feedback';
-import { Menu, MenuContent, MenuItem, MenuTrigger } from '@tabtalk/ui/menu';
 import { prepareImage } from '@tabtalk/ui/lib/image';
 import { Brand } from '../ui/brand';
 import { EmptyState } from '../ui/empty-state';
 import { Action } from '../ui/primitives';
 import { Count, CountText } from '../ui/motion-details';
-import { useTextState } from '../ui/text';
+import { useText, useTextState } from '../ui/text';
 import { readImage } from '../account/read-image';
 import { characterLength } from '../../../domain/chat/model';
-import type { Team } from '../../../domain/teams/model';
 import { defaultTeamAvatarOptions } from './default-team-avatar';
 import { TeamAvatar } from './team-avatar';
+import { readonlyKept, readonlyKeptUntil, readonlyReason } from './retention';
 import type { TabtalkController } from '../app/use-tabtalk';
 import base from '../app/tabtalk.module.css';
 import s from './team-start.module.css';
@@ -37,16 +36,38 @@ type EntryPrompt = NonNullable<TabtalkController['joinPrompt']> & { pendingInvit
 /** Teams the user left, was removed from or saw dissolved; their read-only history is still open. */
 export const formerTeams = (c: TabtalkController) => c.teams.filter(team => team.readonly && !team.joined);
 
-/** home with no team, and Add a squad with some: the avatar stage and the name are the page; the intro stays folded and the two other ways in sit below Create. */
+/** Home with no team: the brand bar over the three ways in. */
 export function TeamStart({ c }: { c: TabtalkController }) {
   const t = useTranslations();
   return <section className={s.start} aria-label={t('extension.copy.yourTeam')}>
     <header className={base.secondaryHeader}><Brand /><Action label={t('extension.copy.settings')} onClick={() => c.go('settings')}><Settings2 /></Action></header>
-    <TeamStartForm c={c} />
+    <div className={s.body}><TeamPaths c={c} heading /></div>
   </section>;
 }
 
-export function TeamStartForm({ c }: { c: TabtalkController }) {
+const pathFaces = { create: 'robot-duo', join: 'ride-boat', lobby: 'cool-birds' } as const;
+const pathFace = (id: string) => defaultTeamAvatarOptions.find(option => option.id === id)?.src;
+
+/** The ways into a squad, one card each: create first, then a link from a friend, then the recruiting lobby (with received invites counted).
+ * Home with no team shows them under a heading; Add a squad shows them under its page title. Left squads sit below when there are any. */
+export function TeamPaths({ c, heading = false }: { c: TabtalkController; heading?: boolean }) {
+  const t = useTranslations();
+  const invites = c.live.state.rooms.invites.length;
+  const former = formerTeams(c).length;
+  const path = (face: string, title: string, onClick: () => void, extra?: ReactNode) => <button type="button" className={s.path} onClick={onClick}>
+    <img src={pathFace(face)} alt="" draggable={false} /><strong>{title}{extra}</strong><ChevronRight size={16} aria-hidden="true" />
+  </button>;
+  return <div className={s.paths}>
+    {heading && <h2 className={s.pathsTitle}>{t('extension.start.howToStart')}</h2>}
+    {path(pathFaces.create, t('extension.start.createPath'), () => c.go('create-team'))}
+    {path(pathFaces.join, t('extension.start.joinPath'), () => c.go('join'))}
+    {path(pathFaces.lobby, t('extension.copy.visitLobby'), () => c.go('lobby'), invites > 0 && <span className={s.badge} aria-label={t('extension.invite.pending', { count: invites })}><Count value={invites} /></span>)}
+    {former > 0 && <button type="button" className={s.former} onClick={() => c.go('former-teams')}><History size={16} aria-hidden="true" /><span>{t('extension.start.formerTeams')}</span><small><Count value={former} /></small><ChevronRight size={15} aria-hidden="true" /></button>}
+  </div>;
+}
+
+/** Create a squad: the avatar stage and the name fill the middle, the intro stays folded, Create sits at the bottom edge. */
+export function TeamCreate({ c }: { c: TabtalkController }) {
   const t = useTranslations();
   const id = useId();
   const file = useRef<HTMLInputElement>(null);
@@ -64,8 +85,6 @@ export function TeamStartForm({ c }: { c: TabtalkController }) {
   const joined = c.teams.filter(team => team.joined);
   const limit = joined.filter(team => team.owner === c.data.self).length >= TEAM_OWNED_LIMIT ? t('extension.start.ownedLimit', { count: TEAM_OWNED_LIMIT }) : joined.length >= TEAM_JOINED_LIMIT ? t('extension.start.joinedLimit', { count: TEAM_JOINED_LIMIT }) : '';
   const tooLong = characterLength(name.trim()) > TEAM_NAME_LENGTH;
-  const invites = c.live.state.rooms.invites.length;
-  const former = formerTeams(c).length;
   const introLength = characterLength(description);
   const src = upload || defaultTeamAvatarOptions[preset]!.src;
   const ready = !busy && !processing && !limit && Boolean(name.trim()) && !tooLong && characterLength(description.trim()) <= TEAM_DESCRIPTION_LENGTH;
@@ -91,7 +110,7 @@ export function TeamStartForm({ c }: { c: TabtalkController }) {
     catch (failure) { setError(failureText(failure)); }
     finally { setBusy(false); }
   }
-  return <div className={s.body}>
+  return <div className={s.createBody}>
     <form className={s.form} aria-busy={busy || undefined} onSubmit={event => { event.preventDefault(); void create(); }}>
       <div className={s.identity}>
         <AvatarStage selected={preset} upload={upload} disabled={busy} onSelect={selectPreset} onUpload={() => file.current?.click()} />
@@ -107,11 +126,6 @@ export function TeamStartForm({ c }: { c: TabtalkController }) {
       </div>
       <Button type="submit" variant="primary" size="lg" loading={busy} loadingLabel={t('extension.start.creating')} disabled={!ready}>{t('extension.copy.createTeam')}</Button>
     </form>
-    <div className={s.ways}>
-      <Button size="lg" leadingIcon={<Link2 size={16} />} disabled={busy} onClick={() => c.go('join')}>{t('extension.copy.joinInvitation')}</Button>
-      <Button size="lg" leadingIcon={<Compass size={16} />} disabled={busy} onClick={() => c.go('lobby')}>{t('extension.copy.visitLobby')}{invites > 0 && <span className={s.badge} aria-label={t('extension.invite.pending', { count: invites })}><Count value={invites} /></span>}</Button>
-    </div>
-    {former > 0 && <button type="button" className={s.former} disabled={busy} onClick={() => c.go('former-teams')}><History size={16} aria-hidden="true" /><span>{t('extension.start.formerTeams')}</span><small><Count value={former} /></small><ChevronRight size={15} aria-hidden="true" /></button>}
   </div>;
 }
 
@@ -286,20 +300,18 @@ function JoinPrompt({ c, prompt, close, isActive }: { c: TabtalkController; prom
   </form>;
 }
 
-/** Left squads: read-only teams kept for their history, each with where it ended and until when it stays. */
+/** Left squads: read-only teams kept for their history, each with why it ended and until when this device keeps it; deleting is a visible, confirmed action. */
 export function FormerTeams({ c }: { c: TabtalkController }) {
   const t = useTranslations();
+  const text = useText();
+  const locale = localeOrEnglish(useLocale());
   const teams = formerTeams(c);
   if (!teams.length) return <EmptyState icon={<History />} title={t('extension.start.noFormerTeams')} />;
-  const reason = (team: Team) => t(team.readonlyReason === 'removed' ? 'extension.start.removed' : team.readonlyReason === 'dissolved' ? 'extension.start.dissolved' : 'extension.start.left');
   return <div className={s.formerList}>{teams.map(team => <div key={team.id} className={s.formerRow}>
     <button type="button" className={s.formerOpen} onClick={() => c.openFormerTeam(team.id)}>
       <span className={s.formerFace}><TeamAvatar team={team} size="md" /></span>
-      <span className={s.formerText}><strong>{team.name}</strong><small>{reason(team)}</small></span>
+      <span className={s.formerText}><strong>{team.name}</strong><small>{text(readonlyReason(team.readonlyReason))} · {text(readonlyKept(readonlyKeptUntil(c.live.state.remoteTeams.find(item => item.id === team.id)), locale))}</small></span>
     </button>
-    <Menu boundarySelector="[data-tabtalk-app]" align="end">
-      <MenuTrigger asChild><IconButton label={t('extension.dynamic.memberActions', { name: team.name })} size="sm" variant="quiet"><MoreHorizontal size={16} /></IconButton></MenuTrigger>
-      <MenuContent aria-label={t('extension.dynamic.memberActions', { name: team.name })}><MenuItem tone="danger" icon={<Trash2 size={16} />} onClick={() => c.forgetTeam(team.id)}>{t('extension.start.forget')}</MenuItem></MenuContent>
-    </Menu>
+    <IconButton label={t('extension.start.forgetTeam', { name: team.name })} size="sm" variant="quiet" onClick={() => c.forgetTeam(team.id)}><Trash2 size={16} /></IconButton>
   </div>)}</div>;
 }

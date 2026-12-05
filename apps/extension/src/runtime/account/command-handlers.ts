@@ -165,7 +165,7 @@ export async function passwordSetCommand(this: RuntimeCommands, command: Payload
     await runtime.storage.remove('pending-device').catch(() => {}); guard();
     forgetSetup(this); auth.pendingDevice = undefined;
     runtime.state.setup = undefined; runtime.state.signupPhase = undefined;
-    runtime.state.authenticated = true; runtime.state.error = undefined; runtime.emit();
+    runtime.state.authenticated = true; runtime.state.error = undefined; runtime.state.signedOut = undefined; runtime.emit();
     return { nicknameRequired: !session.account.nickname };
   } catch (error) {
     if (!attempt.current()) throw error instanceof ApiError && error.code === 'RESULT_UNKNOWN' ? error : new MessageError(uiMessage('extension.runtime.loginChanged'));
@@ -254,6 +254,7 @@ export async function logoutCommand(this: RuntimeCommands) {
   const session = auth.session ?? auth.pendingDevice;
   const revoked = session ? auth.revokeDevice(session) : Promise.resolve(true);
   const [, remote] = await Promise.all([auth.clearDevice(true), revoked]);
+  runtime.state.signedOut = 'logout';
   if (!remote) runtime.state.error = uiMessage('extension.runtime.localLogoutOnly');
   runtime.emit();
   return { remote };

@@ -50,7 +50,8 @@
 .pinCell[data-reveal] { font:600 var(--ui-type-title-l)/1 var(--ui-font-mono); color:var(--ui-text-primary); font-variant-numeric:tabular-nums; }
 .pinCell[data-reveal]::after { display:none; }
 .pinCell[data-reveal][data-filled] { animation:pinDigit .22s var(--ui-ease-feedback); }
-.pin:has(.pinInput:focus) .pinCell[data-active] { background:var(--ui-control-hover); }
+.pin:not([data-outlined]):has(.pinInput:focus) .pinCell[data-active] { background:var(--ui-control-hover); }
+.pin[data-outlined]:has(.pinInput:focus) .pinCell[data-active] { box-shadow:inset 0 0 0 1px var(--ui-text-secondary); }
 .pin:has(.pinInput[aria-invalid="true"]) .pinCell { box-shadow:inset 0 0 0 1px var(--ui-ink-error); animation:pinShake .36s; }
 .pin:has(.pinInput:disabled) { opacity:.45; }
 /* Outlined: separate canvas cells with a hairline border; the active cell shows a caret while empty. */

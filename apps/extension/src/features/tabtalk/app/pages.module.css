@@ -1,4 +1,4 @@
-/* Settings pages (Sites & permissions, site details, signal settings, notifications, Privacy & data) and Favorites: cards with primary rows; a feature's parts sit under it as secondary rows — indented, no icon block, 13px, state word or control at the end. */
+/* Settings pages (Sites & permissions, site details, signal settings, notifications, Privacy & data): cards with primary rows; a feature's parts sit under it as secondary rows — indented, no icon block, 13px, state word or control at the end. */
 .page { display:flex; flex-direction:column; gap:14px; min-width:0; }
 .page[data-fill] { flex:1 1 auto; }
 .card { composes: card from '../settings/setting-rows.module.css'; }
@@ -35,10 +35,6 @@ button.subRow:focus-visible { outline:var(--ui-focus-width) solid var(--ui-text-
 .options .seg button { padding:0 6px; }
 .options .range input { width:114px; }
 
-/* Allowed sites: one row per site, the whole row opens it. */
-.siteButton { display:block; width:100%; min-width:0; padding:0 12px 0 14px; border:0; background:transparent; color:inherit; font:inherit; text-align:left; cursor:pointer; transition:background-color .18s; }
-.siteButton:hover { background:var(--ui-control-hover); }
-.siteButton:focus-visible { outline:var(--ui-focus-width) solid var(--ui-text-secondary); outline-offset:var(--ui-focus-offset); }
 .chevron { flex:none; color:var(--ui-text-secondary); }
 .allMark { display:grid; place-items:center; flex:none; width:40px; height:40px; border-radius:var(--ui-radius-l); corner-shape:var(--ui-corner-shape); background:var(--ui-canvas); color:var(--ui-text-secondary); }
 /* site details's head: the site as one block, its domain a link. */
@@ -49,46 +45,24 @@ button.subRow:focus-visible { outline:var(--ui-focus-width) solid var(--ui-text-
 .row[data-clickable] { cursor:pointer; transition:background-color .18s; }
 .row[data-clickable]:hover { background:var(--ui-control-hover); }
 
-/* One site row everywhere: logo, name with capability tags over the domain or its uses, one control at the end. */
-.siteRow { display:flex; align-items:center; gap:10px; min-width:0; min-height:56px; }
-.siteText { display:flex; flex:1; flex-direction:column; min-width:0; container-type:inline-size; }
-.siteLine { display:flex; align-items:center; gap:5px; min-width:0; }
+/* A site's name (Favorites). */
 .siteName { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:var(--ui-type-body); line-height:18px; font-weight:500; }
-.tag { flex:none; padding:0 5px; border-radius:var(--ui-radius-xs); corner-shape:var(--ui-corner-shape); background:var(--ui-canvas); box-shadow:none; color:var(--ui-text-secondary); font-size:var(--ui-type-caption); line-height:16px; font-weight:500; }
-/* A narrow row keeps the whole name and drops the tags. */
-@container (max-width: 150px) { .tag { display:none; } }
 .siteUrl { align-self:flex-start; max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:var(--ui-type-footnote); line-height:18px; color:var(--ui-text-secondary); text-decoration:none; font-variant-numeric:tabular-nums; }
 a.siteUrl { border-radius:var(--ui-radius-xs); corner-shape:var(--ui-corner-shape); }
 a.siteUrl:hover { color:var(--ui-text-primary); text-decoration:underline; text-underline-offset:2px; }
 a.siteUrl:focus-visible { outline:var(--ui-focus-width) solid var(--ui-text-secondary); outline-offset:var(--ui-focus-offset); }
 
-.addRow { display:flex; align-items:center; gap:10px; width:100%; min-height:46px; padding:0 14px; border:0; background:transparent; color:var(--ui-text-secondary); font:inherit; font-size:var(--ui-type-body); text-align:left; cursor:pointer; }
-.addRow:hover { background:var(--ui-control-hover); color:var(--ui-text-primary); }
-.addRow:focus-visible { outline:var(--ui-focus-width) solid var(--ui-text-secondary); outline-offset:var(--ui-focus-offset); }
-.addMark { background:var(--ui-canvas); display:grid; place-items:center; width:20px; height:20px; border-radius:var(--ui-radius-s); corner-shape:var(--ui-corner-shape); box-shadow:none; }
 
 .grid { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:6px; }
 @container (min-width:430px) { .grid { grid-template-columns:repeat(3, minmax(0, 1fr)); } }
 .error { width:100%; margin:0 2px; font-size:var(--ui-type-footnote); color:var(--ui-ink-error); }
 
 /* notifications: one choice as radio rows — the name, then the mark at the end. */
-.radioRow { composes: row from '../settings/setting-rows.module.css'; min-height:52px; cursor:pointer; }
+.radioRow { composes: row from '../settings/setting-rows.module.css'; cursor:pointer; }
 .radioRow:hover { background:var(--ui-control-hover); }
 .radioRow:focus-visible { outline:var(--ui-focus-width) solid var(--ui-text-secondary); outline-offset:var(--ui-focus-offset); }
 .radio { background:var(--ui-canvas); flex:none; width:20px; height:20px; border-radius:50%; box-shadow:none; transition:box-shadow .16s var(--ui-ease-feedback); }
 .radioRow[aria-checked="true"] .radio { box-shadow:inset 0 0 0 6px var(--ui-solid); }
-
-/* Favorites */
-.favorite { display:flex; align-items:center; gap:8px; min-width:0; height:44px; padding:0 4px 0 10px; border-radius:var(--ui-radius-l); corner-shape:var(--ui-corner-shape); background:var(--ui-control-surface); }
-.favorite .siteName { flex:1; font-size:var(--ui-type-callout); font-weight:500; color:var(--ui-text-primary); text-decoration:none; }
-.favorite a.siteName:hover { text-decoration:underline; text-underline-offset:3px; }
-.rowLink { flex:1; min-width:0; display:flex; flex-direction:column; padding:0; border:0; background:transparent; color:inherit; font:inherit; text-align:left; cursor:pointer; }
-.rowLink strong { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:var(--ui-type-body); line-height:20px; font-weight:500; }
-.rowLink small { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:var(--ui-type-footnote); line-height:18px; color:var(--ui-text-secondary); }
-.rowLink:hover strong { text-decoration:underline; text-underline-offset:3px; }
-.rowLink:focus-visible { outline:var(--ui-focus-width) solid var(--ui-text-secondary); outline-offset:var(--ui-focus-offset); border-radius:var(--ui-radius-s); corner-shape:var(--ui-corner-shape); }
-.star { flex:none; color:var(--ui-ink-muted); }
-.starOn { flex:none; color:var(--ui-ink-warning); fill:currentColor; }
 
 @container (max-width:350px) {
   .subRow:has(.seg), .subRow:has(.range) { flex-wrap:wrap; padding-block:8px; }
@@ -97,4 +71,3 @@ a.siteUrl:focus-visible { outline:var(--ui-focus-width) solid var(--ui-text-seco
   .range input { flex:1; }
 }
 @media (prefers-reduced-motion:reduce) { .row[data-clickable] { transition:none; } }
-.empty { padding:16px 14px; color:var(--ui-text-secondary); font-size:var(--ui-type-callout); }

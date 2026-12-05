@@ -1,8 +1,9 @@
 'use client';
 import { message as uiMessage } from '@tabtalk/i18n';
 import { useTranslations } from 'use-intl';
-import { ArrowUpRight, Bell, ChevronRight, Globe2, Keyboard, KeyRound, Languages, Layers, LogOut, Monitor, ShieldCheck, Wallet } from 'lucide-react';
+import { ArrowUpRight, Bell, ChevronRight, Info, Keyboard, KeyRound, Languages, Layers, LogOut, Monitor, ShieldCheck, Wallet } from 'lucide-react';
 import { InlineFeedback } from '@tabtalk/ui/inline-feedback';
+import { VisuallyHidden } from '@tabtalk/ui/visually-hidden';
 import { usePreferences } from './use-preferences';
 import { Switch } from '@tabtalk/ui/switch';
 import { permissionRemovalPending, requestNotifications, revokeNotifications } from '../../../runtime/browser/permissions';
@@ -10,7 +11,6 @@ import { openShortcuts, shortcutKeys } from '../../../runtime/browser/shortcuts'
 import { setSocialUi } from '../annotations/social-state';
 import { LanguageSetting } from './language-setting';
 import { AccountIdText } from '../account/account-id';
-import { Brand } from '../ui/brand';
 import { AppearanceSetting } from './appearance';
 import { ShareIcon } from '../ui/icons';
 import { KeyCaps } from './signal-settings';
@@ -18,26 +18,26 @@ import { useCaptureShortcut } from './use-shortcut';
 import { CountText } from '../ui/motion-details';
 import { PersonAvatar } from '../ui/primitives';
 import { TabsAmount } from '../wallet/amount';
-import { SettingControl, SettingGroup, SettingItem, settingRows } from './setting-rows';
-import { allowedSites, useGrants } from './use-grants';
+import { SettingControl, SettingGroup, SettingItem, SettingState, settingRows } from './setting-rows';
+import { allowedCount, allowedSites, useGrants } from './use-grants';
 import { useSiteSummary } from './sites';
+import { extensionVersion } from './about';
 import { ALL_SITES } from '../../../domain/annotations/interaction';
 import type { TabtalkController } from '../app/use-tabtalk';
 import pages from '../app/pages.module.css';
 import { whenWalletOpen } from '../wallet/closed';
 import s from './settings.module.css';
-import privacy from './privacy.module.css';
 
 type Mode = 'off' | 'mentions' | 'all';
 const modes: Mode[] = ['all', 'mentions', 'off'];
 const modeKey = { off: 'extension.settings.notifyOff', mentions: 'extension.settings.notifyMentions', all: 'extension.settings.notifyAll' } as const;
 
 /**
- * Settings: the account first — profile and wallet in one card. Then Web, one card of states: Share viewing and whether Chrome allows it (its read sheet
- * takes it back), Page interaction with what runs on every site (its page holds the master switch and each feature's options), and site with what
- * runs on each. Then General (notifications, screenshot shortcut, appearance, language) and Account
- * (Privacy & data, Account & security, About) — then Sign out.
- * Every page opens one level down and leads nowhere else, so Back always comes back here.
+ * Settings: the account first — profile and wallet in one card. Then Web: Share viewing and whether Chrome allows it (its read sheet takes it
+ * back), and Page interaction with what runs and where — its page holds the switches, each feature's options and the sites. Then General
+ * (notifications, screenshot shortcut, appearance picked in place, language) and Account (Privacy & data with how many permissions Chrome
+ * allows, Account & security, About with the version) — then Sign out. Every page opens one level down and leads nowhere else, so Back
+ * always comes back here.
  */
 export function Settings({ c }: { c: TabtalkController }) {
   const t = useTranslations();
@@ -46,35 +46,38 @@ export function Settings({ c }: { c: TabtalkController }) {
   const notifications = notifyMode(c, grants.notifications);
   const sites = allowedSites(c, grants);
   const interaction = useSiteSummary(c);
+  const allowed = allowedCount(grants);
+  const version = extensionVersion();
   const wallet = c.live.state.wallet;
   const balance = wallet?.config?.enabled && wallet.availability === 'ready' ? wallet.balance?.balance : undefined;
   // With the chain off, a payment still settling or an order left to recover keeps the wallet reachable until it resolves.
   const pending = !wallet?.config?.enabled && Boolean((wallet?.payment && !['confirmed', 'expired', 'failed'].includes(wallet.payment.phase)) || wallet?.recovery?.items.length);
+  const where = sites.all ? t('extension.sites.allSites') : <CountText text={t('extension.web.siteCount', { count: sites.hosts.length })} value={sites.hosts.length} />;
   return <div className={s.page}>
     {grants.error && <InlineFeedback tone="error" action={{ label: t('common.retry'), onClick: grants.retry }}>{t('extension.settings.permissionsReadFailed')}</InlineFeedback>}
-    <SettingGroup>
-      <button type="button" className={s.profile} onClick={() => c.go('profile')} aria-label={t('extension.copy.editPersonalProfile')}>
+    <SettingGroup compact>
+      <button type="button" className={s.profile} onClick={() => c.go('profile')}>
         <PersonAvatar person={c.me} size="lg" />
         <span className={s.identity}><strong>{c.me.name}</strong><AccountIdText address={c.me.walletAddress} /></span>
+        <VisuallyHidden>{t('extension.copy.editPersonalProfile')}</VisuallyHidden>
         <ChevronRight size={16} aria-hidden="true" />
       </button>
       <SettingItem icon={<Wallet size={16} />} title={t('extension.wallet.title')} value={!wallet?.config?.enabled ? t(pending ? 'extension.wallet.pending' : 'extension.wallet.soon') : balance !== undefined ? <TabsAmount value={balance} hidden={wallet.preferences.hideAmounts} /> : undefined} onClick={() => { if (pending) c.go('wallet'); else whenWalletOpen(c, () => c.go('wallet')); }} />
     </SettingGroup>
     <SettingGroup title={t('extension.settings.groupWeb')}>
-      <SettingItem icon={<ShareIcon size={16} />} title={t('extension.web.share')} value={<span className={privacy.state} data-on={grants.tabs || undefined}>{t(grants.tabs ? 'extension.privacy.allowed' : 'extension.privacy.notAllowed')}</span>} onClick={() => setSocialUi({ read: 'share' })} />
-      <SettingItem icon={<Layers size={16} />} title={t('extension.settings.interaction')} value={interaction(ALL_SITES)} onClick={() => c.go('interaction')} />
-      <SettingItem icon={<Globe2 size={16} />} title={t('extension.settings.sites')} value={sites.all ? t('extension.sites.allSites') : <CountText text={t('extension.web.siteCount', { count: sites.hosts.length })} value={sites.hosts.length} />} onClick={() => c.go('sites')} />
+      <SettingItem icon={<ShareIcon size={16} />} title={t('extension.web.share')} value={<SettingState on={grants.tabs}>{t(grants.tabs ? 'extension.privacy.allowed' : 'extension.privacy.notAllowed')}</SettingState>} onClick={() => setSocialUi({ read: 'share' })} />
+      <SettingItem icon={<Layers size={16} />} title={t('extension.settings.interaction')} detail={<>{interaction(ALL_SITES)}{t('extension.settings.detailSeparator')}{where}</>} onClick={() => c.go('interaction')} />
     </SettingGroup>
-    <SettingGroup title={t('extension.settings.groupGeneral')}>
+    <SettingGroup title={t('extension.settings.groupGeneral')} compact>
       <SettingItem icon={<Bell size={16} />} title={t('extension.settings.notifications')} value={t(modeKey[notifications])} onClick={() => c.go('notifications')} />
       <SettingItem icon={<Keyboard size={16} />} title={t('extension.shot.shortcut')} value={shortcut ? <KeyCaps keys={shortcutKeys(shortcut)} /> : t('extension.shot.unset')} end={<span className={settingRows.arrow} aria-hidden="true"><ArrowUpRight size={15} /></span>} onClick={() => void openShortcuts()} />
-      <SettingControl icon={<Monitor size={16} />}><label className={settingRows.label} htmlFor="appearance">{t('extension.copy.appearance')}</label><AppearanceSetting /></SettingControl>
+      <SettingControl icon={<Monitor size={16} />}><span className={settingRows.label} id="appearance-label">{t('extension.copy.appearance')}</span><AppearanceSetting labelledBy="appearance-label" /></SettingControl>
       <SettingControl icon={<Languages size={16} />}><label className={settingRows.label} htmlFor="language">{t('common.language')}</label><LanguageSetting /></SettingControl>
     </SettingGroup>
-    <SettingGroup title={t('extension.settings.groupAccount')}>
-      <SettingItem icon={<ShieldCheck size={16} />} title={t('extension.settings.privacy')} onClick={() => c.go('privacy')} />
+    <SettingGroup title={t('extension.settings.groupAccount')} compact>
+      <SettingItem icon={<ShieldCheck size={16} />} title={t('extension.settings.privacy')} value={allowed ? <SettingState on><CountText text={t('extension.privacy.allowedCount', { count: allowed })} value={allowed} /></SettingState> : undefined} onClick={() => c.go('privacy')} />
       <SettingItem icon={<KeyRound size={16} />} title={t('extension.copy.security')} onClick={() => c.go('security')} />
-      <SettingItem icon={<Brand markOnly />} title={t('extension.copy.aboutTabtalk')} onClick={() => c.go('about')} />
+      <SettingItem icon={<Info size={16} />} title={t('extension.copy.aboutTabtalk')} value={version} onClick={() => c.go('about')} />
     </SettingGroup>
     <SettingGroup>
       <SettingItem tone="danger" icon={<LogOut size={16} />} title={t('extension.copy.signOut')} end={null} onClick={() => c.setConfirmation({ title: uiMessage('extension.copy.signOutTitle'), description: uiMessage('extension.copy.signOutDescription'), action: uiMessage('extension.copy.signOut'), danger: true, confirm: () => c.live.command('logout').then(() => {}) })} />

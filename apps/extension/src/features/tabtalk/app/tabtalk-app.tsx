@@ -14,14 +14,13 @@ import { PersonCard } from '../account/person-card';
 import { PaymentSheet, usePaymentSession } from '../wallet/payment-sheet';
 import { teamDefaultAvatars, TeamPortraits } from '../account/default-avatar';
 import { SocialSession, captureSocialUi, setSocialUi } from '../annotations/social-state';
-import { AllSitesSheet, GrantSheet, SitePicker } from '../settings/access-sheet';
-import { ReadSheet } from '../settings/privacy';
 import { Chat } from '../chat/chat';
 import { InviteSheet, RoomPersonSheet } from '../rooms/danmaku-view';
 import { DanmakuSheet } from '../rooms/danmaku-sheet';
 import { openRoom } from '../rooms/rooms';
 import { Onboarding, onboardingBack, onboardingScreens } from '../account/onboarding';
 const Panels = lazy(() => import('./panels').then(module => ({ default: module.Panels })));
+const SiteSheets = lazy(() => import('../settings/site-sheets').then(module => ({ default: module.SiteSheets })));
 import { JoinSheet, TeamStart } from '../teams/team-start';
 import { ConnectionEmpty } from '../feedback/connection-empty';
 import { siteForUrl, SiteDirectoryContext } from '../settings/site-catalog';
@@ -56,7 +55,9 @@ function TabtalkSession(props: TabtalkProps) {
     setObservedInvite(incomingInvite);
     if (incomingInvite) { c.setConfirmation(undefined); c.setJoinPrompt(undefined); c.openInvitation(); }
   }
-  const liveNotice = c.live.state.notice ?? c.live.state.error;
+  // After the runtime signs this device out, the sign-in screens carry the reason and its error in the page, not in a toast.
+  const signedOutPage = Boolean(c.live.state.signedOut) && onboardingScreens.includes(c.screen);
+  const liveNotice = c.live.state.notice ?? (signedOutPage ? undefined : c.live.state.error);
   const liveNoticeIdentity = JSON.stringify(liveNotice);
   const liveCommand = c.live.command;
   const onOpenRoom = c.live.onOpenRoom;
@@ -97,7 +98,11 @@ function TabtalkSession(props: TabtalkProps) {
   const tourFits = Boolean(c.live.state.authenticated) && !onboarding && !noKnownTeam && c.screen === 'chat' && c.team.joined && !c.team.readonly && !c.personId && !c.confirmation && !c.image;
   const [tourTeam, setTourTeam] = useState<string>();
   if (tourTeam && (!tourFits || tourTeam !== c.current)) setTourTeam(undefined);
-  const touring = tourFits && (tourTeam === c.current || !c.live.state.preferences.toured);
+  // A connection problem only pauses it: what it shows cannot work then, and it would cover the status card. It comes back once connected.
+  const touring = tourFits && c.connection === 'connected' && (tourTeam === c.current || !c.live.state.preferences.toured);
+  // One kind of message at a time: a blocking state outranks a confirmation, which outranks the guide, which outranks notices.
+  const blocking = !onboarding && Boolean(c.live.state.authenticated) && noKnownTeam && c.screen === 'chat' && c.disconnected;
+  const noticesHeld = blocking || Boolean(c.confirmation) || touring;
   useEffect(() => {
     if (incomingJump && incomingJump === observedJump && liveCommand) void liveCommand('dismiss-jump', { messageId: incomingJump, windowId: incomingWindow }).catch(() => {});
   }, [incomingJump, incomingWindow, observedJump, liveCommand]);
@@ -110,17 +115,14 @@ function TabtalkSession(props: TabtalkProps) {
     {onboarding ? <Onboarding c={c} /> : c.screen !== 'chat' ? <Suspense fallback={<div className={s.empty} data-lazy role="status">{t('extension.copy.loading')}</div>}><Panels key={c.screen} c={c} onJump={id => { if (c.screen === 'search') setJumpOrigin({ screen: c.screen, scrollTop: root.current?.querySelector<HTMLElement>('[data-tabtalk-panel-scroll]')?.scrollTop ?? 0, teamId: c.current }); setJumpTarget({ id, teamId: c.current }); c.go('chat'); }} /></Suspense> : null}
     {!onboarding && <JoinSheet c={c} />}
     {touring && <FirstRunTour key={`tour:${c.current}`} c={c} onRun={setTourTeam} />}
-    <Toaster label={t('extension.copy.notices')} closeLabel={t('extension.copy.closeNotice')} />
+    <Toaster held={noticesHeld} label={t('extension.copy.notices')} closeLabel={t('extension.copy.closeNotice')} />
     <AlertDialog confirmLabel={text(c.confirmation?.action) || t('common.confirm')} tone={c.confirmation?.danger ? 'danger' : undefined} cancelLabel={t('common.cancel')} placement="bottom" boundarySelector="[data-tabtalk-app]" open={Boolean(c.confirmation)} title={text(c.confirmation?.title)} description={text(c.confirmation?.description)} onOpenChange={open => { if (!open) c.setConfirmation(undefined); }} pending={confirmBusy} error={confirmFailure?.target === c.confirmation ? text(confirmFailure?.message) : undefined} onConfirm={async () => { if (confirmBusy || !c.confirmation) return; const target = c.confirmation; setConfirmBusy(true); setConfirmFailure(undefined); try { await target.confirm(); c.setConfirmation(undefined); } catch (error) { setConfirmFailure({ target, message: failureText(error) }); } finally { setConfirmBusy(false); } }} />
     {c.personId && <PersonCard key={c.personId} c={c} />}
     <PaymentSheet c={c} />
     <DanmakuSheet c={c} />
     <RoomPersonSheet c={c} />
     <InviteSheet c={c} />
-    <SitePicker c={c} />
-    <GrantSheet c={c} />
-    <AllSitesSheet c={c} />
-    <ReadSheet c={c} />
+    <Suspense fallback={null}><SiteSheets c={c} /></Suspense>
     {c.image && (c.messages.some(message => !message.recalled && message.attachment?.kind === 'image' && message.attachment.src === c.image?.src)) && <ImageEditor mode="view" src={c.image.src} name={c.image.name} teamId={c.current} command={c.live.command} onClose={() => c.setImage(undefined)} />}
   </SiteDirectoryContext></TeamPortraits></main>;
 }

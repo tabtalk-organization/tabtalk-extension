@@ -2,9 +2,10 @@ import { MINUTE_MS } from '@tabtalk/shared/units';
 import { translator } from '@tabtalk/i18n';
 import { startPageLayer } from '../src/page-layer';
 import type { CaptureLabels, PageDown, PageUp } from '../src/runtime/browser/page-protocol';
+import { defaultSignalSettings, type ReceivedSignal, type SignalKind, type SignalTarget } from '../src/runtime/annotations/signals';
 import { reviewStatus } from './review-harness';
 
-/** The page layer on a mock token page, driven by a fake background: `?scene=danmaku|packet|capture|hidden` (`packet`: red packet lines among the rest). */
+/** The page layer on a mock token page, driven by a fake background: `?scene=danmaku|packet|capture|hidden|signals` (`packet`: red packet lines among the rest; `signals`: teammates' reminder cards). */
 // Review only: open the layer's shadow root so the page can be inspected.
 const attach = Element.prototype.attachShadow;
 Element.prototype.attachShadow = function (init) { return attach.call(this, { ...init, mode: 'open' }); };
@@ -48,9 +49,27 @@ if (scene === 'capture') {
   const shot = document.createElement('canvas'); shot.width = innerWidth * devicePixelRatio; shot.height = innerHeight * devicePixelRatio;
   const s = shot.getContext('2d')!; s.scale(devicePixelRatio, devicePixelRatio); s.fillStyle = '#0b0d10'; s.fillRect(0, 0, innerWidth, innerHeight); s.drawImage(canvas, 12, 69, innerWidth - 316, 420);
   const captureLabels: CaptureLabels = {
-    ...Object.fromEntries((['rectangle', 'arrow', 'pen', 'text', 'mosaic', 'undo', 'cancel', 'done'] as const).map(key => [key, t(`extension.capture.${key}`)])),
+    ...Object.fromEntries((['rectangle', 'arrow', 'pen', 'text', 'mosaic', 'undo', 'cancel'] as const).map(key => [key, t(`extension.capture.${key}`)])),
+    done: t('extension.capture.addToDraft'), hint: t('extension.capture.hint', { key: '{key}' }), exit: t('common.cancel'),
     copy: t('extension.copy.copy'), copied: t('extension.copy.copied'),
   } as CaptureLabels;
   setTimeout(() => down({ type: 'capture', src: shot.toDataURL('image/png'), labels: captureLabels }), 300);
+}
+if (scene === 'signals') {
+  // Teammates' reminders as cards in the bottom-right tray: an emote, a signal whose spot is off screen (Go), and one with no spot here.
+  const signalLabels = Object.fromEntries(['attention', 'danger', 'question', 'watch', 'go', 'failed', 'emote', 'emote_fomo'].map(key => [key, t(`extension.signal.${key}`)]));
+  const settings = { ...defaultSignalSettings };
+  down({ type: 'signal-config', on: true, settings, labels: signalLabels });
+  document.querySelector('main')!.insertAdjacentHTML('beforeend', '<div style="grid-column:1/-1;height:1400px"></div>');
+  document.querySelector('main')!.lastElementChild!.insertAdjacentHTML('beforeend', '<div id="far" style="margin-top:1300px;padding:8px 10px;border-radius:6px;background:#12161b">0x51d0…a7e4 · 3.1%</div>');
+  const far: SignalTarget = { kind: 'spot', anchors: [{ kind: 'element', tag: 'div', id: 'far', nth: 0, of: 1, x: 0.5, y: 0.5 }] };
+  const item = (kind: SignalKind, target: SignalTarget, emote?: string): ReceivedSignal => ({ id: crypto.randomUUID(), teamId: 'fixture', url: location.href, sentAt: Date.now(), at: Date.now(), personId: 'fixture', kind, target, ...(emote ? { emote } : {}) });
+  const send = () => {
+    down({ type: 'signal', item: item('watch', far), author: { name: 'Kai' } });
+    down({ type: 'signal', item: item('question', { kind: 'page' }), author: { name: 'Robin' } });
+    down({ type: 'signal', item: item('attention', { kind: 'page' }, 'fomo'), author: { name: 'Mia' } });
+  };
+  setTimeout(send, 200);
+  setInterval(send, 2_800);
 }
 setTimeout(() => reviewStatus('ready'), 600);

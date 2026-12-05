@@ -52,6 +52,21 @@ export function createCaptureEditor(stage: HTMLElement, send: (message: PageUp) 
   const toolbar = editor.querySelector<HTMLElement>('.capture-toolbar')!;
   const toast = editor.querySelector<HTMLElement>('.capture-toast')!;
   toolbar.setAttribute('aria-label', labels.done);
+  // The select phase says what to do and how out, with its own Cancel; it fades once a drag starts and is never part of the export.
+  const hint = document.createElement('div');
+  hint.className = 'capture-hint';
+  hint.setAttribute('role', 'status');
+  const [before = '', after = ''] = labels.hint.split('{key}');
+  const key = document.createElement('kbd');
+  key.textContent = 'Esc';
+  const hintText = document.createElement('span');
+  hintText.append(before, key, after);
+  const exit = document.createElement('button');
+  exit.type = 'button';
+  exit.textContent = labels.exit;
+  exit.addEventListener('click', event => { if (event.isTrusted === false) return; cancelCapture(); });
+  hint.append(hintText, exit);
+  editor.append(hint);
   image.src = src;
   stage.append(editor);
   const viewport = () => ({ width: innerWidth, height: innerHeight });
@@ -173,9 +188,9 @@ export function createCaptureEditor(stage: HTMLElement, send: (message: PageUp) 
   const begin = (event: PointerEvent) => {
     if (event.isTrusted === false) return;
     const target = event.target as HTMLElement;
-    if (event.button !== 0 || target.closest('.capture-toolbar, .capture-text-input')) return;
+    if (event.button !== 0 || target.closest('.capture-toolbar, .capture-text-input, .capture-hint')) return;
     const point = pointerPoint(event, editor);
-    if (!selection) { active = { kind: 'select', start: point }; editor.setPointerCapture(event.pointerId); return; }
+    if (!selection) { active = { kind: 'select', start: point }; editor.dataset.dragging = 'true'; editor.setPointerCapture(event.pointerId); return; }
     const handle = target.dataset.handle as CaptureHandle | undefined;
     if (handle && !ops.length) active = { kind: 'resize', start: point, selection, handle };
     else if (tool === 'text' && inside(point)) { addText(point); return; }
@@ -218,7 +233,7 @@ export function createCaptureEditor(stage: HTMLElement, send: (message: PageUp) 
       if (big) ops = [...ops, draft];
     }
     draft = undefined;
-    active = undefined;
+    active = undefined; delete editor.dataset.dragging;
     if (editor.hasPointerCapture(event.pointerId)) editor.releasePointerCapture(event.pointerId);
     layout();
   };

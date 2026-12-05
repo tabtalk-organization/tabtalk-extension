@@ -6,7 +6,7 @@ import { useTextState } from '../ui/text';
 
 import { useTranslations } from 'use-intl';
 import { use, useEffect, useRef, useState, type ReactNode } from 'react';
-import { ArrowLeft, Camera, Check, ImagePlus, Upload } from 'lucide-react';
+import { ArrowLeft, Camera, ImagePlus, Plus } from 'lucide-react';
 import { Avatar } from '@tabtalk/ui/avatar';
 import { Button, IconButton } from '@tabtalk/ui/button';
 import { Tooltip } from '@tabtalk/ui/tooltip';
@@ -38,6 +38,32 @@ function AvatarControl({ c, team, compact, children }: { c: TabtalkController; t
   </>;
 }
 
+/** A preset's picture as the data URL the avatar command takes; it must be one of the small bundled WebP files. */
+export async function presetAvatarData(src: string) {
+  const response = await fetch(src);
+  if (!response.ok) throw new MessageError(uiMessage('extension.copy.avatarLoadFailed'));
+  const blob = await response.blob();
+  if (blob.type !== 'image/webp' || !blob.size || blob.size > 20_000) throw new MessageError(uiMessage('extension.copy.avatarInvalid'));
+  return readImage(blob);
+}
+
+/** One scrolling row of the 24 personal presets, for the name step of account setup; the selected face carries the accent ring. */
+export function AvatarStrip({ value, disabled, onChange }: { value: string; disabled?: boolean; onChange: (src: string) => void }) {
+  const t = useTranslations();
+  const strip = useRef<HTMLDivElement>(null);
+  // The account's default face may sit past the visible end: start with it in view, without scrolling the page.
+  useEffect(() => {
+    const row = strip.current, selected = row?.querySelector<HTMLElement>('[aria-pressed="true"]');
+    if (row && selected) row.scrollLeft = Math.max(0, selected.offsetLeft - row.offsetLeft - (row.clientWidth - selected.offsetWidth) / 2);
+  }, []);
+  return <div ref={strip} className={s.strip} role="group" aria-label={t('extension.copy.personalAvatarCount', { count: defaultAvatarOptions.length })}>
+    {defaultAvatarOptions.map(option => <button type="button" key={option.id} className={s.stripOption} disabled={disabled} aria-label={t(option.label)} aria-pressed={value === option.src} title={t(option.label)} onClick={() => onChange(option.src)}>
+      <Avatar fallbackLabel={t(option.label)} name={t(option.label)} src={option.src} shape="circle" className={s.stripFace} />
+    </button>)}
+  </div>;
+}
+
+/** The selected cell is the preview: upload is the grid's first cell, a picture not among the presets (the saved one or a new upload) follows it. */
 function AvatarPicker({ c, team, onClose }: { c: TabtalkController; team: boolean; onClose: () => void }) {
   const t = useTranslations();
   const input = useRef<HTMLInputElement>(null);
@@ -56,6 +82,10 @@ function AvatarPicker({ c, team, onClose }: { c: TabtalkController; team: boolea
   const options = team ? defaultTeamAvatarOptions : defaultAvatarOptions;
   const shown = choice?.src ?? current ?? fallback;
   const canSave = Boolean(choice) && !busy && !c.disconnected;
+  const shape = team ? 'rounded' : 'circle';
+  const own: Choice[] = [];
+  if (current && !options.some(option => option.src === current)) own.push({ src: current, label: 'extension.copy.currentAvatar' });
+  if (choice?.data) own.push(choice);
 
   async function upload(file?: File) {
     if (!file || lock.current) return;
@@ -79,14 +109,7 @@ function AvatarPicker({ c, team, onClose }: { c: TabtalkController; team: boolea
       if (selected.reset) {
         if (avatarId) await live.command('remove-avatar', { id: avatarId, accountId });
       } else {
-        let data = selected.data;
-        if (!data) {
-          const response = await fetch(selected.src);
-          if (!response.ok) throw new MessageError(uiMessage('extension.copy.avatarLoadFailed'));
-          const blob = await response.blob();
-          if (blob.type !== 'image/webp' || !blob.size || blob.size > 20_000) throw new MessageError(uiMessage('extension.copy.avatarInvalid'));
-          data = await readImage(blob);
-        }
+        const data = selected.data ?? await presetAvatarData(selected.src);
         if (!alive.current) return;
         await live.command('avatar', { accountId, data, ...(teamId ? { teamId } : {}) });
       }
@@ -96,31 +119,26 @@ function AvatarPicker({ c, team, onClose }: { c: TabtalkController; team: boolea
     } finally { lock.current = false; if (alive.current) setBusy(false); }
   }
 
-  return <Dialog open title={team ? t('extension.copy.changeTeamAvatar') : t('extension.copy.changePersonalAvatar')} kind="view" boundarySelector="[data-tabtalk-app]" pending={busy}
+  const cell = (item: Choice, key: string) => {
+    const selected = !choice?.reset && shown === item.src;
+    return <button type="button" className={s.option} key={key} disabled={busy} aria-label={t(item.label)} aria-pressed={selected} title={t(item.label)} onClick={() => { setChoice(item); setError(''); }}>
+      <Avatar fallbackLabel={t(item.label)} name={t(item.label)} src={item.src} shape={shape} className={s.thumbnail} />
+    </button>;
+  };
+  return <Dialog open placement="bottom" title={team ? t('extension.copy.changeTeamAvatar') : t('extension.copy.changePersonalAvatar')} boundarySelector="[data-tabtalk-app]" pending={busy}
     onOpenChange={open => { if (!open && !lock.current) onClose(); }}
     headerAction={<IconButton label={t('common.back')} variant="quiet" disabled={busy} onClick={onClose}><ArrowLeft /></IconButton>}
     footer={<><Button disabled={busy} onClick={onClose}>{t('common.cancel')}</Button><Button loadingLabel={t('common.working')} variant="primary" disabled={!canSave} loading={busy} onClick={() => void save()}>{t('extension.copy.saveAvatar')}</Button></>}>
-    <div className={s.picker} data-avatar-picker={team ? 'team' : 'personal'}>
-      <div className={s.preview}>
-        <Avatar fallbackLabel={t('extension.copy.currentAvatar')} name={choice ? t(choice.label) : t('extension.copy.currentAvatar')} src={shown} shape={team ? 'rounded' : 'circle'} className={s.face} />
-        <div><strong>{choice ? t(choice.label) : t('extension.copy.currentAvatar')}</strong></div>
-      </div>
-      <div className={s.tools}>
-        <input ref={input} type="file" accept={IMAGE_MIME_TYPES.join(',')} className={s.fileInput} tabIndex={-1} aria-label={t('extension.copy.uploadAvatar')} disabled={busy} onChange={event => { const file = event.target.files?.[0]; event.target.value = ''; void upload(file); }} />
-        <Button size="sm" variant="surface" disabled={busy} onClick={() => input.current?.click()}><Upload size={15} />{t('extension.copy.uploadImage')}</Button>
-        {(current || avatarId) && <Button size="sm" disabled={busy} onClick={() => { setChoice({ src: fallback, label: 'extension.copy.defaultAvatar', reset: true }); setError(''); }}>{t('extension.copy.restoreDefault')}</Button>}
-      </div>
+    <div className={s.picker} data-avatar-picker={team ? 'team' : 'personal'} data-shape={shape}>
+      <input ref={input} type="file" accept={IMAGE_MIME_TYPES.join(',')} className={s.fileInput} tabIndex={-1} aria-label={t('extension.copy.uploadAvatar')} disabled={busy} onChange={event => { const file = event.target.files?.[0]; event.target.value = ''; void upload(file); }} />
       {c.disconnected && <p className={s.error} role="status">{t('extension.copy.avatarSaveOnline')}</p>}
       {error && <p className={s.error} role="alert">{error}</p>}
       <div className={s.grid} role="group" aria-label={team ? t('extension.copy.teamAvatarCount', { count: defaultTeamAvatarOptions.length }) : t('extension.copy.personalAvatarCount', { count: defaultAvatarOptions.length })}>
-        {options.map(option => {
-          const selected = !choice?.reset && shown === option.src;
-          return <button type="button" className={s.option} key={option.id} disabled={busy} aria-label={t(option.label)} aria-pressed={selected} title={t(option.label)} onClick={() => { setChoice(option); setError(''); }}>
-            <Avatar fallbackLabel={t('extension.copy.currentAvatar')} name={t(option.label)} src={option.src} shape={team ? 'rounded' : 'circle'} className={s.thumbnail} />
-            {selected && <span className={s.check} aria-hidden="true"><Check size={12} strokeWidth={3} /></span>}
-          </button>;
-        })}
+        <Tooltip content={t('extension.copy.uploadImage')}><button type="button" className={`${s.option} ${s.upload}`} disabled={busy} aria-label={t('extension.copy.uploadAvatar')} onClick={() => input.current?.click()}><Plus size={18} aria-hidden="true" /></button></Tooltip>
+        {own.map((item, index) => cell(item, `own-${index}`))}
+        {options.map(option => cell(option, option.id))}
       </div>
+      {(current || avatarId) && <Button size="sm" variant="quiet" className={s.reset} disabled={busy || Boolean(choice?.reset)} onClick={() => { setChoice({ src: fallback, label: 'extension.copy.restoreDefault', reset: true }); setError(''); }}>{t('extension.copy.restoreDefault')}</Button>}
     </div>
   </Dialog>;
 }

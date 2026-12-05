@@ -1,13 +1,12 @@
 'use client';
 import { LevelChip } from './team-level';
-import { Chip } from '../ui/chip';
 import { APPLICATION_NOTE_LENGTH, RECRUITMENT_TTL_MS, TEAM_MEMBER_LIMIT } from '@tabtalk/shared/rules/teams';
 
 import { deadlineTime, localeOrEnglish, message as uiMessage } from '@tabtalk/i18n';
 import { useLocale, useTranslations } from 'use-intl';
-import { Count, CountText } from '../ui/motion-details';
+import { Count } from '../ui/motion-details';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
-import { ChevronRight, Check, Clock3, Flag, Megaphone, RefreshCw, Search, Users } from 'lucide-react';
+import { Check, Clock3, Flag, Megaphone, RefreshCw, Search, Users } from 'lucide-react';
 import { Button, IconButton } from '@tabtalk/ui/button';
 import { Tooltip } from '@tabtalk/ui/tooltip';
 import { Field, Input, Textarea, CharacterCount } from '@tabtalk/ui/field';
@@ -27,8 +26,11 @@ import s from './lobby.module.css';
 import { EmptyState } from '../ui/empty-state';
 
 
+/** Discover squads: invites first, then underline tabs (Recruiting, My join requests) with the sort on the same line. Recruiting squads are rows in one card —
+ * name and level, a one-line description, captain · members · popularity; each request says what happens next and when. */
 export function Lobby({ c }: { c: TabtalkController & DiscoveryActions }) {
   const t = useTranslations();
+  const locale = localeOrEnglish(useLocale());
   const { query, sort, tab } = c.lobbyFilters;
   const setQuery = (query: string) => c.updateLobbyFilters({ query });
   const setSort = (sort: 'heat' | 'latest') => c.updateLobbyFilters({ sort });
@@ -40,37 +42,44 @@ export function Lobby({ c }: { c: TabtalkController & DiscoveryActions }) {
   const open = (team: Team) => { c.setRecruitmentId(team.id); c.go('recruitment'); };
   const state = (team: Team) => pendingFor(team) ? 'pending' : team.joined ? 'joined' : team.applicationStatus === 'rejected' ? 'rejected' : undefined;
   const stateLabel = { pending: t('extension.copy.pendingApproval'), joined: t('extension.copy.joined'), rejected: t('extension.copy.applicationRejected') };
+  // What happens next for a request: a pending one lapses on its date; a declined one can be sent again after its date.
+  const next = (team: Team) => team.applicationStatus === 'rejected'
+    ? (team.applicationRetryAt ?? 0) > c.now ? t('extension.dynamic.applyAgainAt', { date: deadlineTime(team.applicationRetryAt!, locale, c.now) }) : t('extension.copy.applyAgainNow')
+    : team.applicationExpiresAt ? t('extension.dynamic.applicationLapses', { date: deadlineTime(team.applicationExpiresAt, locale, c.now) }) : undefined;
   return <>
     <ReceivedInvites c={c} />
-    <div className={s.lobbyTabs}><Tabs id="lobby" label={t('extension.copy.visitLobby')} value={tab} onChange={setTab} tabs={[
-      ['recruiting', t('extension.copy.recruitingTab')],
-      ['applications', <>{t('extension.copy.myApplications')}{applications.length > 0 && <span className={s.tabCount}><Count value={applications.length} /></span>}</>],
-    ]} /></div>
+    <div className={s.lobbyTabs}>
+      <Tabs id="lobby" label={t('extension.copy.visitLobby')} value={tab} onChange={setTab} tabs={[
+        ['recruiting', t('extension.copy.recruitingTab')],
+        ['applications', <>{t('extension.copy.myApplications')}{applications.length > 0 && <span className={s.tabCount}><Count value={applications.length} /></span>}</>],
+      ]} />
+      {tab === 'recruiting' && <select className={s.sort} aria-label={t('extension.copy.sortTeams')} value={sort} onChange={event => setSort(event.target.value as typeof sort)}><option value="heat">{t('extension.wallet.byHeat')}</option><option value="latest">{t('extension.wallet.latest')}</option></select>}
+    </div>
     <div id="lobby-panel" role="tabpanel" aria-labelledby={`lobby-tab-${tab}`} className={s.lobbyPanel}>
     {tab === 'recruiting' && <Input type="search" aria-label={t('extension.copy.searchTeams')} leadingIcon={<Search size={16} />} placeholder={t('extension.copy.searchTeams')} value={query} onChange={event => setQuery(event.target.value)} />}
-    {tab === 'recruiting' && teams.length > 0 && <div className={s.sortRow}><span>{teams.length > 0 && <CountText text={t('extension.start.teamCount', { count: teams.length })} value={teams.length} />}</span><select aria-label={t('extension.wallet.byHeat')} value={sort} onChange={event => setSort(event.target.value as typeof sort)}><option value="heat">{t('extension.wallet.byHeat')}</option><option value="latest">{t('extension.wallet.latest')}</option></select></div>}
-    {tab === 'applications' ? applications.length > 0 && <div className={s.applications}>{applications.map(team => {
+    {teams.length > 0 && <div className={s.rows}>{teams.map(team => {
       const status = state(team);
-      return <button type="button" key={team.id} className={s.applicationRow} aria-label={t('extension.dynamic.viewTeam', { name: team.name ?? '' })} onClick={() => open(team)}>
-        <TeamAvatar team={team} size="sm" /><span className={s.applicationName}>{team.name}</span>
+      if (tab === 'applications') return <button type="button" key={team.id} className={s.row} onClick={() => open(team)}>
+        <TeamAvatar team={team} size="sm" /><span className={s.rowText}><strong>{team.name}</strong>{next(team) && <small>{next(team)}</small>}</span>
         {status && <span className={s.statusChip} data-state={status}>{stateLabel[status]}</span>}
-        <ChevronRight size={15} aria-hidden="true" />
       </button>;
-    })}</div>
-    : <div className={s.list}>{teams.map(team => {
-      const status = state(team);
       const owner = c.people.find(person => person.id === team.owner);
       const ownerName = owner?.name || team.ownerName || t('common.member');
-      return <button type="button" key={team.id} className={s.card} aria-label={t('extension.dynamic.viewTeam', { name: (team.name) ?? '' })} onClick={() => open(team)}>
-        <span className={s.cardHeading}><TeamAvatar team={team} /><span className={s.cardTitle}><strong>{team.name}</strong><span className={s.cardOwner}><PersonAvatar person={{ id: team.owner, name: ownerName, avatar: owner?.avatar || team.ownerAvatar, color: owner?.color ?? '#e9edf0' }} size="xs" /><span>{ownerName}</span><span className={s.memberCount} role="img" aria-label={t('extension.dynamic.memberCapacity', { count: ((team.memberCount ?? team.memberIds.length)) ?? '' })}><Users size={13} /><Count value={team.memberCount ?? team.memberIds.length} /><span>/{TEAM_MEMBER_LIMIT}</span></span></span></span>{status ? <span className={s.statusChip} data-state={status}>{stateLabel[status]}</span> : <span className={s.cardArrow}><ChevronRight size={17} /></span>}</span>
-        {team.description && <span className={s.description}>{team.description}</span>}
-        <span className={s.badges}><LevelChip level={team.activity?.level ?? 1} />{sort === 'heat' && team.activity?.rank && <Chip>#<Count value={team.activity.rank} /></Chip>}</span>
+      const count = team.memberCount ?? team.memberIds.length;
+      return <button type="button" key={team.id} className={s.row} data-tall onClick={() => open(team)}>
+        <TeamAvatar team={team} />
+        <span className={s.rowText}>
+          <span className={s.rowTitle}><strong>{team.name}</strong><LevelChip level={team.activity?.level ?? 1} /></span>
+          {team.description && <small className={s.description}>{team.description}</small>}
+          <small>{t('extension.dynamic.recruitingMeta', { owner: ownerName, count, limit: TEAM_MEMBER_LIMIT })}{team.activity?.rank ? <> · {t('extension.wallet.heat')} #<Count value={team.activity.rank} /></> : null}</small>
+          {status && <span className={s.statusChip} data-state={status}>{stateLabel[status]}</span>}
+        </span>
       </button>;
     })}</div>}
     {c.lobbyMore[tab === 'applications' ? 'applications' : 'teams'] && teams.length > 0 && <MoreSentinel key={tab} loading={c.lobbyLoadingMore} failed={c.lobbyMoreFailed} onMore={() => void c.loadMoreLobby(tab === 'applications' ? 'applications' : 'teams')} />}
     {c.lobbyError && <EmptyState role="alert" title={c.lobbyError}><Button loadingLabel={t('common.working')} size="sm" loading={c.lobbyLoading} onClick={() => void c.refreshLobby()}>{t('common.retry')}</Button></EmptyState>}
     {!teams.length && !c.lobbyError && c.lobbyLoading && <EmptyState role="status" title={t('extension.copy.loadingTeamsEllipsis')} />}
-    {!teams.length && !c.lobbyError && !c.lobbyLoading && <EmptyState title={tab === 'applications' ? t('extension.copy.noApplications') : query.trim() ? t('extension.copy.noTeamsFound') : t('extension.copy.noRecruitment')}>{tab === 'recruiting' && query.trim() && <Button onClick={() => setQuery('')}>{t('extension.copy.clearFilter')}</Button>}</EmptyState>}
+    {!teams.length && !c.lobbyError && !c.lobbyLoading && <EmptyState title={tab === 'applications' ? t('extension.copy.noApplications') : query.trim() ? t('extension.copy.noTeamsFound') : t('extension.copy.noRecruitment')}>{tab === 'recruiting' && query.trim() ? <Button onClick={() => setQuery('')}>{t('extension.copy.clearFilter')}</Button> : <Button onClick={() => c.go('create-team')}>{t('extension.start.createPath')}</Button>}</EmptyState>}
     </div>
   </>;
 }
@@ -134,7 +143,7 @@ export function RecruitmentSettings({ c }: { c: TabtalkController }) {
   }
   // Ending is immediate; a first listing is confirmed because it makes the team public; an ended one is listed again directly.
   return <><SettingControl icon={<Megaphone size={16} />}><Switch className={rows.switch} label={t('extension.copy.lobbyRecruitment')} checked={saving.checked} pending={saving.pending} refused={saving.refused}
-    status={active ? t('extension.dynamic.recruitmentUntil', { date: deadlineTime(c.team.recruitmentExpiresAt!, localeOrEnglish(locale), c.now) }) : expired ? t('extension.copy.ended') : undefined}
+    status={active ? t('extension.dynamic.recruitmentUntil', { date: deadlineTime(c.team.recruitmentExpiresAt!, localeOrEnglish(locale), c.now) }) : expired ? t('extension.copy.ended') : t('extension.copy.recruitmentScope')}
     onChange={event => {
       if (!event.target.checked) { save(false); return; }
       if (expired) { save(true); return; }

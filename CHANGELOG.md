@@ -2,6 +2,28 @@
 
 Each version matches a Chrome Web Store release. The GitHub release attaches the exact store package with its build provenance.
 
+## v0.3.0
+
+### What's new
+
+- **A redesigned side panel** — every screen, from sign-in and squads to chat, wallet and settings, now shares one layout: grouped rows of one height, clearer headings and less helper text.
+- **Welcome back** — when a sign-in expires, the welcome page switches to a returning mode that gets you back into the same account with your 12 words.
+- **Start a squad first** — with no squad yet, the panel offers three clear paths: create a squad, use an invite link, or discover squads.
+- **Wallet activity home** — the wallet opens on your balance, payments in progress and recent records; a failed payment shows what happened and one next step in place.
+- **Simpler settings** — sites and permissions merge into one list, appearance is picked right on the settings page, and Page interaction switches between danmaku, signals and shared drawings in one place.
+- **Teammate alerts on pages** — reactions and signals from teammates appear as a small card in the bottom-right corner, leaving the page in view.
+- **Clearer states** — connection problems, read-only history, bans and image errors each show one card with the reason and the action that helps.
+
+### 更新内容
+
+- **侧栏全面改版** — 从登录、小队到聊天、零钱和设置，所有页面使用同一套版式：同高的分组行、更清楚的标题、更少的提示文字。
+- **欢迎回来** — 登录失效时，欢迎页切换为“回来”模式，输入 12 个单词即可回到原账号。
+- **先建小队** — 还没有小队时，侧栏给出三条清楚的路：建一个新小队、使用邀请链接、发现小队。
+- **零钱活动首页** — 打开零钱即可看到余额、进行中的付款和最近记录；付款失败时原位说明发生了什么和下一步。
+- **更简单的设置** — 网站与权限合并为一张清单，外观在设置页直接选，网页互动在一处切换弹幕、信号和共享画线。
+- **网页上的队友提醒** — 队友的表情和信号以右下角小卡片出现，网页内容保持可见。
+- **更清楚的状态** — 连接问题、历史只读、封禁和图片出错各用一张卡片说明原因和可用的操作。
+
 ## v0.2.0
 
 ### What's new

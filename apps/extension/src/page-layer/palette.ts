@@ -44,6 +44,7 @@ const colors = {
   signalSurface: product.signalDeep,
   signalLine: product.signalMuted,
   signalFocus: product.signalFocus,
+  signalDrop: 'rgb(0 0 0 / 35%)',
   darkHover: 'rgb(255 255 255 / 8%)',
   chartTagInk: '#141414',
 } as const;

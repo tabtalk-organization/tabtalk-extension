@@ -105,7 +105,7 @@ export class SessionRuntime {
   async expireRuntimeDevice() {
     const runtime = this.runtime;
     if (this.pendingDevice && this.session === this.pendingDevice) { const client = this.client; this.client = undefined; client?.stopClient(); this.cryptoInitialised = false; return; }
-    await this.clearDevice(); runtime.state.error = uiMessage('extension.runtime.deviceRevoked'); runtime.emit();
+    await this.clearDevice(); runtime.state.signedOut = 'revoked'; runtime.emit();
   }
   async reconnect() {
     const runtime = this.runtime;

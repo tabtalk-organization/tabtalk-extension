@@ -328,7 +328,7 @@ function FailureActions({ c, message }: { c: TabtalkController; message: Message
   }
   return <div className={s.failureActions} aria-label={label}>
     <span className={s.failureStatus} role="img" aria-label={text(message.failure) || state} title={text(message.failure) || tip}><CircleAlert size={14} /></span>
-    <Action size="xs" label={retryLabel} onClick={() => c.retry(message)} disabled={!c.canWrite || c.disconnected}><RotateCcw size={14} /></Action>
+    {!c.team.readonly && <Action size="xs" label={retryLabel} onClick={() => c.retry(message)} disabled={!c.canWrite || c.disconnected}><RotateCcw size={14} /></Action>}
     <Action size="xs" label={t('extension.copy.cancelUnsent')} onClick={cancel}><X size={14} /></Action>
   </div>;
 }

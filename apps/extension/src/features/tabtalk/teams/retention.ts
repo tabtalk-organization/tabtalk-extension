@@ -1,5 +1,6 @@
 import { message as uiMessage,type TextValue } from '@tabtalk/i18n';
-import { TEAM_RETENTION_DAYS, TEAM_RETENTION_DEFAULT } from '@tabtalk/shared/rules/retention';
+import { TEAM_RETENTION_CAP_DAYS, TEAM_RETENTION_DAYS, TEAM_RETENTION_DEFAULT } from '@tabtalk/shared/rules/retention';
+import { DAY_MS } from '@tabtalk/shared/units';
 import type { TeamRetentionDays } from '@tabtalk/shared/contracts/team-model';
 
 /** Finite periods, then permanent (`null`). */
@@ -23,3 +24,20 @@ export const retentionFromKey = (key: string) => retentionOptions.find(days => r
 
 /** Shortening applies to existing messages at once, so it needs confirmation; permanent is the longest. */
 export const isShorterRetention = (next: TeamRetentionDays, current: TeamRetentionDays) => next !== null && (current === null || next < current);
+
+/** Until when a left squad stays readable here: the last leave plus 30 days, or the squad's shorter finite period. Unknown (no leave time, as after a
+ * disband) returns undefined, and the caller says "at most 30 days" instead of a date it cannot prove. */
+export function readonlyKeptUntil(remote?: { periods: readonly { leftAt: number | null }[]; retentionDays: TeamRetentionDays }) {
+  const leftAt = remote?.periods.at(-1)?.leftAt;
+  if (!remote || !leftAt) return undefined;
+  return leftAt + Math.min(TEAM_RETENTION_CAP_DAYS, remote.retentionDays ?? TEAM_RETENTION_CAP_DAYS) * DAY_MS;
+}
+
+/** Why a squad became read-only, as one short phrase (removed, disbanded, left). */
+export const readonlyReason = (reason?: string) => uiMessage(reason === 'removed' ? 'extension.start.removed' : reason === 'dissolved' ? 'extension.start.dissolved' : 'extension.start.left');
+
+/** "Kept until {date}", or "Kept 30 days at most" when the date is unknown. */
+export function readonlyKept(keptUntil: number | undefined, locale: string): TextValue {
+  if (keptUntil === undefined) return uiMessage('extension.start.keptAtMost', { count: TEAM_RETENTION_CAP_DAYS });
+  return uiMessage('extension.start.keptUntil', { date: new Intl.DateTimeFormat(locale, { month: 'short', day: 'numeric' }).format(keptUntil) });
+}

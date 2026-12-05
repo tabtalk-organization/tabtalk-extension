@@ -26,7 +26,8 @@
 
 .team { display:flex; flex-direction:column; gap:8px; min-width:0; }
 .teamHead { display:flex; align-items:center; gap:12px; min-height:20px; margin:0; padding:0 4px; color:var(--ui-text-secondary); font-size:var(--ui-type-footnote); line-height:16px; font-weight:500; }
-.teamHead > span:first-child { flex:0 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+/* The squad's name is a section title, like "Danmaku" below it; who shared first stays quiet on the right. */
+.teamHead > span:first-child { flex:0 1 auto; min-width:0; overflow:hidden; color:var(--ui-text-primary); font-size:var(--ui-type-section); font-weight:600; text-overflow:ellipsis; white-space:nowrap; }
 .first { display:inline-flex; align-items:center; gap:6px; flex:0 2 auto; min-width:0; margin-left:auto; font-weight:400; }
 .first > span:last-child { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .first b { color:var(--ui-text-primary); font-weight:500; }
@@ -42,8 +43,6 @@
 .recordRow > span:nth-child(2) { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .recordRow b { margin-right:6px; font-weight:600; }
 .recordRow time { color:var(--ui-text-secondary); font-size:var(--ui-type-caption); white-space:nowrap; }
-.team .writer.writer { padding:0; }
-.team .writer.writer textarea { min-height:40px; padding:10px 12px; border-radius:var(--ui-radius-m); corner-shape:var(--ui-corner-shape); }
 
 .address:focus-visible, .watch:focus-visible, .action:focus-visible, .group h4 button:focus-visible, .recordRow:focus-visible { outline:none; box-shadow:var(--ui-focus-ring); }
 @media (prefers-reduced-motion:reduce) { .address, .watch, .action, .group h4 button, .recordRow { transition:none; } }

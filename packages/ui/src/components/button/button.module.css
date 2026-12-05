@@ -34,6 +34,8 @@
 /* A primary or solid action that is not ready yet reads as neutral, never as a faded accent. */
 .button:is([data-variant="primary"], [data-variant="solid"]):disabled:not([data-loading]), .button:is([data-variant="primary"], [data-variant="solid"])[aria-disabled="true"]:not([data-loading]) { opacity: 1; background: var(--ui-disabled-surface); color: var(--ui-text-secondary); }
 .button:focus-visible { outline: var(--ui-focus-width) solid var(--ui-text-secondary); outline-offset: var(--ui-focus-offset); }
+/* Solid buttons take the thin accent outline; the grey one reads as a disabled edge next to a filled surface. */
+.button:is([data-variant="primary"], [data-variant="solid"], [data-variant="danger"]):focus-visible { outline-color: var(--ui-focus-accent); }
 .button[aria-pressed="true"] { background: var(--ui-accent-soft); color: var(--ui-ink-accent); }
 /* Fixed outer geometry. Feedback stays inside the existing control surface. */
 .button::after { content: ""; position: absolute; inset: 0; border-radius:inherit; corner-shape: inherit; pointer-events: none; background: color-mix(in srgb, currentColor 8%, transparent); opacity: 0; transition: opacity .16s; }

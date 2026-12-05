@@ -93,6 +93,10 @@ export type CaptureLabels = {
   cancel: string;
   done: string;
   copied: string;
+  /** The select phase's one line: "Drag to select · Click for the visible area · {key} to exit", `{key}` left for the page to draw as a key cap. */
+  hint: string;
+  /** The hint's own way out. */
+  exit: string;
 };
 export type PageLabels = {
   you: string;

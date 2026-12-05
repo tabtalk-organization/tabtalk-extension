@@ -8,9 +8,9 @@ import { TeamOptions } from '../chat/chat-header';
 import { assetView } from '../../../domain/assets/model';
 import { AssetCard } from '../assets/asset-card';
 import { DraftConflict } from './draft-conflict';
-import { Action } from '../ui/primitives';
 import type { TabtalkController } from '../app/use-tabtalk';
 import s from '../app/tabtalk.module.css';
+import d from './drafts.module.css';
 import h from '../chat/chat-header.module.css';
 import { liveView } from '../assets/token-data';
 
@@ -45,12 +45,15 @@ function KeptDraft({ c }: { c: TabtalkController }) {
       catch (error) { c.updateDraft(draft, teamId); throw error; }
     } });
   }
-  return <div className={s.composer}>
+  // Until the conflict is settled it is not known which version is the draft, so there is nothing to copy yet.
+  return <div className={d.kept}>
       <DraftConflict c={c} />
-      <div className={s.replyDraft}><span>{t('extension.copy.readonlyDraft')}</span>{copy && <Action label={t('extension.copy.copy')} onClick={() => void c.copy(copy)}><Copy /></Action>}<Action label={t('extension.copy.clearDraft')} onClick={remove}><Trash2 /></Action></div>
-      {draft.text && <div className={s.composerInput}><textarea rows={1} readOnly aria-label={t('extension.copy.readonlyDraft')} value={draft.text} /></div>}
+      <div className={d.keptHead}><span>{t('extension.copy.readonlyDraft')}</span>
+        {copy && <Button size="sm" disabled={c.draftConflict} leadingIcon={<Copy size={14} />} onClick={() => void c.copy(copy)}>{t('extension.copy.copy')}</Button>}
+        <Button size="sm" leadingIcon={<Trash2 size={14} />} onClick={remove}>{t('extension.copy.delete')}</Button></div>
+      {draft.text && <p className={d.keptText}>{draft.text}</p>}
       {view && <AssetCard view={view} onOpen={() => c.selectAsset(view.id)} />}
-      {draft.attachment?.kind === 'image' && <div className={s.imageDraft}>
+      {draft.attachment?.kind === 'image' && <div className={d.keptImage}>
         <img src={draft.attachment.src} alt={draft.attachment.name} /><span>{draft.attachment.name}</span>
       </div>}
   </div>;

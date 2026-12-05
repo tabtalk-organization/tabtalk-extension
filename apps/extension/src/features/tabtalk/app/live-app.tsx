@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { IntlProvider, useTranslations } from 'use-intl';
 import { browser } from 'wxt/browser';
 import { messagesFor, translator, type TextValue, type LanguagePreference } from '@tabtalk/i18n';
-import { PUBLIC_LINKS } from '@tabtalk/shared/public-links';
+import { Banned } from '../feedback/banned';
 import { PageState } from '../ui/page-state';
 import { Brand } from '../ui/brand';
 import { useAppearance } from '../settings/appearance';
@@ -19,10 +19,6 @@ import type { DanmakuSettings, PageStatus } from '../../../runtime/browser/page-
 import type { SiteIcon } from '../../../domain/assets/site-icon';
 import { Band, MarkLogo } from '../ui/wait';
 import type { UpdateStatus } from '../../../runtime/browser/extension-update';
-function Banned({ expiresAt }: { expiresAt: number | null }) {
-  const t = useTranslations(), appearance = useAppearance();
-  return <main data-tabtalk-app data-appearance={appearance} className={s.shell}><header className={s.header}><Brand /><LanguageSetting compact /></header><section className={s.state} role="alert"><h1 className={s.title}>{t('extension.ban.title')}</h1><p className={s.detail}>{expiresAt === null ? t('extension.ban.permanent', { email: PUBLIC_LINKS.contactEmail }) : t('extension.ban.temporary', { date: new Intl.DateTimeFormat(document.documentElement.lang, { dateStyle: 'medium', timeStyle: 'short' }).format(expiresAt), email: PUBLIC_LINKS.contactEmail })}</p><Button onClick={() => { void command('logout').catch(() => {}); }}>{t('extension.copy.signOut')}</Button></section></main>;
-}
 function Loading({ error }: { error: TextValue }) {
   const t = useTranslations('common'); const appearance = useAppearance();
   // Startup failure uses the same page state as a lost connection with no cached squads: brand, one sentence, one action.

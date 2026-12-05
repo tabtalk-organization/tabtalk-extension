@@ -1,11 +1,40 @@
 .menu { --popover-width:216px; }
-/* Offline (known only while connected) fades the face and text, never the actions. */
+.titleCount { margin-left:6px; color:var(--ui-text-secondary); font-weight:400; font-variant-numeric:tabular-nums; }
+/* Members: groups under 12px titles, each one card of 52px rows split by hairlines from the name's edge. */
+.group { display:flex; flex-direction:column; gap:var(--ui-space-2); min-width:0; }
+.head { margin:4px 14px 0; font-size:var(--ui-type-footnote); line-height:16px; font-weight:500; color:var(--ui-text-secondary); font-variant-numeric:tabular-nums; }
+.card { display:flex; flex-direction:column; min-width:0; border-radius:var(--ui-radius-l); corner-shape:var(--ui-corner-shape); background:var(--ui-control-surface); overflow:hidden; }
+.row, .action { position:relative; display:flex; align-items:center; gap:12px; min-height:var(--ui-row-h); padding:8px 8px 8px 14px; }
+.row>div { flex:1; min-width:0; }
+.card>* { position:relative; }
+.card>*+*::before { content:""; position:absolute; inset-block-start:0; inset-inline:62px 0; height:1px; background:var(--ui-border-soft); pointer-events:none; }
+/* Invite friends and Join requests: the captain's two ways to grow the squad, as rows with a round mark. */
+.action { width:100%; padding-right:14px; border:0; background:none; color:var(--ui-text-primary); font:inherit; text-align:left; cursor:pointer; transition:background-color .18s; }
+.action:hover:not(:disabled) { background:var(--ui-control-hover); }
+.action:active:not(:disabled) { background:var(--ui-control-recess); }
+.action:focus-visible { outline:var(--ui-focus-width) solid var(--ui-text-secondary); outline-offset:calc(-1 * var(--ui-focus-width)); }
+.action>svg { flex:none; color:var(--ui-text-secondary); }
+.actionMark { flex:none; display:grid; place-items:center; width:36px; height:36px; border-radius:var(--ui-radius-pill); background:var(--ui-canvas); color:var(--ui-text-secondary); }
+.action[data-invite] .actionMark { background:var(--ui-accent-soft); color:var(--ui-ink-accent); }
+.action[data-invite] strong { color:var(--ui-ink-accent); }
+.actionText { flex:1; min-width:0; display:flex; flex-direction:column; gap:1px; }
+.actionText strong { font-size:var(--ui-type-body); line-height:20px; font-weight:500; }
+.actionText small { font-size:var(--ui-type-footnote); line-height:16px; color:var(--ui-text-secondary); }
+.count { min-width:22px; padding:1px 7px; border-radius:var(--ui-radius-pill); background:var(--ui-solid); color:var(--ui-on-solid); text-align:center; font-size:var(--ui-type-footnote); font-weight:600; font-variant-numeric:tabular-nums; }
+/* Offline (known only while connected) fades the face and text, never the actions; a removed member's face is grey. */
 .row > [data-person-avatar], .row > div { transition:opacity .2s var(--ui-ease-feedback); }
 .row[data-offline] > [data-person-avatar], .row[data-offline] > div { opacity:.45; }
-/* Member list row: name + role badge on one line, tags then the one-line intro on the next. */
-.memberTitle { display:flex; align-items:center; gap:6px; min-width:0; font-size:var(--ui-type-body); line-height:20px; font-weight:600; color:var(--ui-text-primary); }
+.row[data-removed] > [data-person-avatar] { filter:grayscale(1); opacity:.6; }
+.pill { min-height:30px; padding:4px 14px; border-radius:var(--ui-radius-pill); background:var(--ui-canvas); font-size:var(--ui-type-footnote); font-weight:500; }
+.pill:hover:not(:disabled) { background:var(--ui-control-hover); }
+/* Member row: name + role badge on one line, then away, tags and the one-line intro. */
+.memberTitle { display:flex; align-items:center; gap:6px; min-width:0; font-size:var(--ui-type-body); line-height:20px; font-weight:500; color:var(--ui-text-primary); }
 .memberTitle > strong { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font:inherit; }
-.memberRole { flex:none; height:18px; padding:0 6px; border-radius:var(--ui-radius-s); corner-shape:var(--ui-corner-shape); background:var(--ui-accent-soft); color:var(--ui-ink-accent); font-size:var(--ui-type-caption); line-height:18px; font-weight:600; }
-.memberBio { display:flex; align-items:center; gap:4px; min-width:0; margin-top:4px; overflow:hidden; white-space:nowrap; font-size:var(--ui-type-footnote); line-height:18px; color:var(--ui-text-secondary); }
-.memberBio > span { min-width:0; margin-left:2px; overflow:hidden; text-overflow:ellipsis; }
+.memberName { display:block; min-width:0; max-width:100%; padding:0; border:0; background:none; color:inherit; font:inherit; text-align:left; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; cursor:pointer; }
+.memberName:hover { text-decoration:underline; text-underline-offset:3px; }
+.memberRole { flex:none; height:18px; padding:0 6px; border-radius:var(--ui-radius-s); corner-shape:var(--ui-corner-shape); background:var(--ui-canvas); color:var(--ui-text-secondary); font-size:var(--ui-type-caption); line-height:18px; font-weight:600; }
+.memberBio { display:flex; align-items:center; gap:4px; min-width:0; margin-top:2px; overflow:hidden; white-space:nowrap; font-size:var(--ui-type-footnote); line-height:18px; color:var(--ui-text-secondary); }
+.memberBio > span { min-width:0; overflow:hidden; text-overflow:ellipsis; }
+.memberBio > span.away { flex:none; color:var(--ui-ink-warning); }
 .memberTag { background:var(--ui-canvas); flex:0 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis; height:18px; padding:0 6px; border-radius:var(--ui-radius-s); corner-shape:var(--ui-corner-shape); color:var(--ui-text-primary); font-size:var(--ui-type-caption); line-height:18px; font-weight:500; }
+@media (prefers-reduced-motion:reduce) { .action, .row > [data-person-avatar], .row > div { transition:none; } }

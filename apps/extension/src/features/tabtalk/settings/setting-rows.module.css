@@ -1,11 +1,15 @@
-/* The one row language for every settings screen: a 12px group title over a card; each row is a bare 20px muted icon, a 14px name over a 12px state line, and one thing at its end. */
+/* The one row language for every settings screen: a 12px group title over a card; each row is a bare 20px muted icon, a 14px name over a 12px state line, and one thing at its end.
+   Rows are 52px (48px in a compact card and for nested and danger rows); a hairline from the name's edge separates neighbouring rows. */
 .group { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 .head { display: flex; align-items: center; justify-content: space-between; gap: 2px; min-height: 16px; margin: 6px 14px 0; font-size:var(--ui-type-footnote); line-height: 16px; color: var(--ui-text-secondary); }
 .head > span { display: inline-flex; align-items: center; gap: 2px; font-weight: 500; }
 .head small { font-size:var(--ui-type-footnote); font-variant-numeric: tabular-nums; }
 .group[data-dim] .card { opacity: .45; }
 .card { --ui-field-surface: var(--ui-canvas); display: flex; flex-direction: column; min-width: 0; border-radius:var(--ui-radius-l); corner-shape:var(--ui-corner-shape); background: var(--ui-control-surface); overflow: hidden; }
-.row { display: flex; align-items: center; gap: 12px; width: 100%; min-width: 0; min-height: 56px; margin: 0; padding: 8px 12px 8px 14px; border: 0; border-radius:0; background: transparent; color: var(--ui-text-primary); font:inherit; text-align: left; text-decoration: none; }
+.row { position: relative; display: flex; align-items: center; gap: 12px; width: 100%; min-width: 0; min-height: var(--ui-row-h); margin: 0; padding: 8px 12px 8px 14px; border: 0; border-radius:0; background: transparent; color: var(--ui-text-primary); font:inherit; text-align: left; text-decoration: none; }
+.card[data-compact] > .row { min-height: var(--ui-row-h-compact); }
+/* The divider starts where names start (14px inset + 20px icon + 12px gap), so icons stand in one clean column. */
+.card > .row:not(:first-child)::before { content: ""; position: absolute; inset-block-start: 0; inset-inline: 46px 0; height: 1px; background: var(--ui-border-soft); pointer-events: none; }
 button.row, a.row { cursor: pointer; transition: background-color .18s; }
 button.row:hover:not(:disabled), a.row:hover { background: var(--ui-control-hover); }
 button.row:active:not(:disabled), a.row:active { background: var(--ui-control-recess); }
@@ -22,14 +26,22 @@ button.row:focus-visible, a.row:focus-visible { outline:var(--ui-focus-width) so
 .value { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .value svg { width: 13px; height: 13px; }
 .arrow { display: inline-flex; }
-.row[data-nested] { min-height: 48px; padding-left: 46px; }
+.row[data-nested] { min-height: var(--ui-row-h-compact); padding-left: 46px; }
 .row[data-nested] .text strong { font-size:var(--ui-type-callout); line-height: 18px; }
 .row[data-tone="danger"] { color: var(--ui-ink-error); }
 .row[data-tone="danger"] .icon { color: var(--ui-ink-error); }
-.row[data-danger] { min-height: 48px; }
-/* A switch row reads exactly like a row: 14px name over a 12px state line, the Switch at its end. */
+.row[data-danger] { min-height: var(--ui-row-h-compact); }
+/* A switch row reads exactly like a row: 14px/500 name over a 12px state line, the Switch at its end. */
 .switch { flex: 1; min-width: 0; min-height: 40px; padding-block: 0; gap: 12px; }
 /* A select row's name. */
 .label { flex: 1; min-width: 0; font-size:var(--ui-type-body); line-height: 20px; font-weight: 500; }
-.count { min-width: 22px; padding: 1px 7px; border-radius:var(--ui-radius-pill); background: var(--ui-accent); color: var(--ui-on-accent); text-align: center; font-size:var(--ui-type-footnote); font-weight: 600; }
+/* A count asks for attention without meaning "on": the ink pill, never the accent. */
+.count { min-width: 22px; padding: 1px 7px; border-radius:var(--ui-radius-pill); background: var(--ui-solid); color: var(--ui-on-solid); text-align: center; font-size:var(--ui-type-footnote); font-weight: 600; }
+/* The on-the-spot action pill: canvas on the card, no edge or shadow. Three classes outrank the Button's own surface. */
+.action.action.action { flex:none; min-height:28px; padding:0 12px; border-radius:var(--ui-radius-pill); background:var(--ui-canvas); color:var(--ui-text-primary); font-size:var(--ui-type-footnote); font-weight:500; }
+.action.action.action:hover:not(:disabled) { background:var(--ui-control-hover); }
+.state { display:inline-flex; align-items:center; gap:5px; color:var(--ui-text-secondary); font-size:var(--ui-type-footnote); line-height:16px; white-space:nowrap; }
+.state::before { content:""; width:6px; height:6px; border-radius:50%; background:currentColor; opacity:.7; }
+.state[data-on] { color:var(--ui-ink-accent); font-weight:500; }
+.state[data-on]::before { opacity:1; }
 @media (prefers-reduced-motion: reduce) { .row, .icon { transition: none; } }

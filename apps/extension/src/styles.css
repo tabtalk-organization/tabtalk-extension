@@ -7,9 +7,9 @@ body { overflow: hidden; -webkit-font-smoothing: antialiased; }
 /* The product's strongest weight is 600; emphasis never falls back to the browser's bold. */
 :where(b, strong) { font-weight: 600; }
 /* Every card in the chat — page, token, Call everyone over, red packet, transfer, a missing card, an image's limit — has one width; heights follow content.
-   272px, or less in a narrow panel: the day column (container `chat-day`) minus the avatar column (36 + 10) and the time aside (58 + 6),
+   280px, or less in a narrow panel: the day column (container `chat-day`) minus the avatar column (36 + 10) and the time aside (58 + 6),
    so a card never shrinks against its own row and every card, yours or a teammate's, keeps the same width. */
-:root { --chat-card-width: min(272px, calc(100cqi - 110px)); }
+:root { --chat-card-width: min(280px, calc(100cqi - 110px)); }
 
 /* Text highlights registered by features/tabtalk/chat/text-highlights.ts. A landing tint holds, then steps down. */
 ::highlight(tabtalk-focus) { background-color: color-mix(in srgb, var(--ui-accent) 62%, transparent); color: var(--ui-text-primary); }
@@ -17,7 +17,7 @@ body { overflow: hidden; -webkit-font-smoothing: antialiased; }
 ::highlight(tabtalk-focus-fade-2) { background-color: color-mix(in srgb, var(--ui-accent) 24%, transparent); }
 ::highlight(tabtalk-focus-fade-3) { background-color: color-mix(in srgb, var(--ui-accent) 10%, transparent); }
 ::highlight(tabtalk-search) { background-color: color-mix(in srgb, var(--ui-accent) 34%, transparent); }
-::highlight(tabtalk-search-current) { background-color: var(--ui-accent); color: var(--ui-on-accent); }
+::highlight(tabtalk-search-current) { background-color: var(--ui-solid); color: var(--ui-canvas); }
 @media (forced-colors: active) {
   ::highlight(tabtalk-focus), ::highlight(tabtalk-search-current) { background-color: Highlight; color: HighlightText; }
   ::highlight(tabtalk-search) { background-color: Mark; color: MarkText; }

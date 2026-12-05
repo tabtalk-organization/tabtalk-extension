@@ -26,7 +26,7 @@ import { ReactionStage } from '../src/features/tabtalk/annotations/reaction-pick
 import { RoomPersonSheet } from '../src/features/tabtalk/rooms/danmaku-view';
 import { TokenDanmaku } from '../src/features/tabtalk/rooms/token-danmaku';
 import { Settings, NotificationSettings } from '../src/features/tabtalk/settings/settings';
-import { Privacy, ReadSheet } from '../src/features/tabtalk/settings/privacy';
+import { PermissionSheet, Privacy, ReadSheet } from '../src/features/tabtalk/settings/privacy';
 import { AppearanceSetting, useAppearance } from '../src/features/tabtalk/settings/appearance';
 import { InvitationPanel } from '../src/features/tabtalk/teams/invitation-panel';
 import { About } from '../src/features/tabtalk/settings/about';
@@ -147,7 +147,7 @@ function Surface() {
     case 'room': { const room = c.live.state.rooms.current; content = room ? <TokenDanmaku c={c} roomKey={room.key} /> : null; break; }
     case 'settings': content = <Settings c={c} />; break;
     case 'notifications': content = <NotificationSettings c={c} />; break;
-    case 'privacy': content = <><Privacy c={c} /><ReadSheet c={c} /></>; break;
+    case 'privacy': content = <><Privacy c={c} /><PermissionSheet c={c} /><ReadSheet c={c} /></>; break;
     case 'theme': content = <Theme />; break;
     case 'invite': content = <InvitationPanel c={c} />; break;
     case 'about': content = <About c={c} />; break;
@@ -198,7 +198,7 @@ async function headerChecks() {
 async function emptyChecks() {
   await reset('app', () => { state.data.teams = []; state.data.messages = []; });
   assert(!host.querySelector('[data-message-input]'), 'An account without teams has no message composer');
-  for (const label of ['extension.copy.createTeam', 'extension.copy.joinInvitation', 'extension.copy.visitLobby', 'extension.copy.settings']) assert(button(t(label)), `An account without teams exposes ${t(label)}`);
+  for (const label of ['extension.start.createPath', 'extension.start.joinPath', 'extension.copy.visitLobby', 'extension.copy.settings']) assert(button(t(label)), `An account without teams exposes ${t(label)}`);
   await clickKey('extension.copy.settings');
   const opened = await settled(() => Boolean(host.querySelector('#appearance')), 5000);
   assert(opened, opened ? 'Settings opens from the empty team screen' : `Settings opens from the empty team screen (screen ${c.screen})`);
@@ -206,7 +206,7 @@ async function emptyChecks() {
   const notice = host.querySelector('section [role="alert"], section [role="status"]');
   assert(notice?.querySelector('p')?.textContent && notice.querySelectorAll('p').length === 1 && !notice.querySelector('svg'), 'The disconnected empty screen states only its status, without an icon or explanation');
   assert(!host.querySelector('[data-message-input]'), 'The disconnected empty screen has no composer');
-  await clickKey('extension.copy.reconnect'); assert(recorded('reconnect').length === 1, 'Retry on the disconnected empty screen requests reconnection');
+  await clickKey('extension.copy.retryNow'); assert(recorded('reconnect').length === 1, 'Retry now on the disconnected empty screen asks the retrying service to reconnect at once');
   await clickKey('extension.copy.settings'); assert(host.querySelector('#appearance'), 'The disconnected empty screen retains its settings entrance');
 }
 
@@ -229,15 +229,15 @@ async function copyChecks() {
     const password = query<HTMLInputElement>(`input[aria-label="${t('extension.copy.manualInvitePasswordCopy')}"]`); password.focus();
     assert(password.value === 'ABC2' && password.selectionEnd === 4, 'A failed password copy exposes and selects the complete join password');
     Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async (value: string) => { copied = value; } } });
-    await reset('about'); await clickKey('extension.center.diagnostics');
-    assert(copied === 'Synthetic diagnostics' && button(t('extension.copy.copied')), 'Copying diagnostics shows success only after copying the returned text');
-    assert(await settled(() => buttons().some(b => b.textContent?.trim() === t('extension.center.diagnostics'))), 'Diagnostic copy success clears after sixteen hundred milliseconds');
+    await reset('about'); await clickKey('extension.copy.copy');
+    assert(copied === 'Synthetic diagnostics' && text().includes(t('extension.copy.copied')), 'Copying diagnostics shows success under its name only after copying the returned text');
+    assert(await settled(() => !text().includes(t('extension.copy.copied'))), 'Diagnostic copy success clears after sixteen hundred milliseconds');
   } finally { document.execCommand = exec; if (descriptor) Object.defineProperty(navigator, 'clipboard', descriptor); else Reflect.deleteProperty(navigator, 'clipboard'); }
 }
 
 async function onboardingChecks() {
   await reset('onboarding', () => { state.authenticated = false; });
-  assert(text().includes('币安人生') && text().includes('哈基米') && host.querySelectorAll('h1 [aria-hidden="true"] > span').length > 3, 'Welcome shows example viewing cards and a character by character heading');
+  assert(text().includes('币安人生') && text().includes('哈基米') && host.querySelectorAll('h1 [aria-hidden="true"] > span > span').length > 3, 'Welcome shows example viewing cards and a character by character heading');
   const appearance = query<HTMLSelectElement>(`header select[aria-label="${t('extension.copy.appearance')}"]`);
   const glyph = () => appearance.parentElement?.querySelector('[aria-hidden="true"] > svg')?.getAttribute('class');
   const before = glyph(); appearance.value = 'dark'; appearance.dispatchEvent(new Event('change', { bubbles: true })); await wait();
@@ -294,7 +294,7 @@ async function onboardingChecks() {
   await clickKey('extension.copy.haveAccount');
   const unclaimed = new DataTransfer(); unclaimed.setData('text/plain', `${'abandon '.repeat(11)}about`);
   query('input').dispatchEvent(new ClipboardEvent('paste', { clipboardData: unclaimed, bubbles: true, cancelable: true })); await wait(); await clickKey('extension.copy.signIn'); await wait(400);
-  assert(c.screen === 'restore' && text().includes(t('extension.copy.phraseNoAccount')) && query<HTMLInputElement>('input').value === 'abandon' && !host.querySelector('[role="alert"]') && button(t('extension.copy.createWithPhrase')), 'A phrase with no account keeps its words and offers to create an account with it');
+  assert(c.screen === 'restore' && text().includes(t('extension.copy.phraseNoAccount')) && query<HTMLInputElement>('[data-word-grid] input').value === 'abandon' && !host.querySelector('[role="alert"]') && button(t('extension.copy.createWithPhrase')), 'A phrase with no account keeps its words and offers to create an account with it');
   await clickKey('extension.copy.createWithPhrase'); missingAccount = false;
   assert(recorded('account-import').length === 1 && c.screen === 'password' && host.querySelectorAll('ol li[data-state]').length === 3 && button(t('extension.copy.createAccount')), 'Creating from a typed phrase reaches the PIN step of a three-step creation');
 }
@@ -544,12 +544,12 @@ async function reactionChecks() {
 async function settingsChecks() {
   await reset('settings');
   assert(button(t('extension.copy.editPersonalProfile')) && host.querySelectorAll('input[type="checkbox"]').length === 0, 'Settings begins with a profile card and shows Web as states, without switches');
-  const expected = ['extension.web.share', 'extension.settings.interaction', 'extension.settings.sites', 'extension.settings.notifications', 'extension.shot.shortcut', 'extension.settings.privacy', 'extension.copy.security', 'extension.copy.aboutTabtalk', 'extension.copy.signOut'];
+  const expected = ['extension.web.share', 'extension.settings.interaction', 'extension.settings.notifications', 'extension.shot.shortcut', 'extension.settings.privacy', 'extension.copy.security', 'extension.copy.aboutTabtalk', 'extension.copy.signOut'];
   const rendered = buttons(host).map(b => b.textContent ?? '');
   let previous = -1;
   for (const label of expected) { const index = rendered.findIndex(value => value.startsWith(t(label))); assert(index > previous, `Settings places ${t(label)} in its current flat order`); previous = index; }
-  assert(host.querySelector('#appearance') && host.querySelector('#language') && buttons(host).at(-1)?.textContent === t('extension.copy.signOut'), 'Settings includes appearance and language selectors and ends with sign out');
-  for (const [label, screen] of [['extension.settings.sites', 'sites'], ['extension.settings.interaction', 'interaction'], ['extension.settings.notifications', 'notifications'], ['extension.settings.privacy', 'privacy'], ['extension.copy.security', 'security'], ['extension.copy.aboutTabtalk', 'about']]) {
+  assert(host.querySelector(`[role="radiogroup"][aria-labelledby="appearance-label"]`) && host.querySelector('#language') && buttons(host).at(-1)?.textContent === t('extension.copy.signOut'), 'Settings includes the appearance rail and the language selector and ends with sign out');
+  for (const [label, screen] of [['extension.settings.interaction', 'interaction'], ['extension.settings.notifications', 'notifications'], ['extension.settings.privacy', 'privacy'], ['extension.copy.security', 'security'], ['extension.copy.aboutTabtalk', 'about']]) {
     const target = buttons(host).find(b => b.textContent?.startsWith(t(label!)))!; target.click(); await wait(); assert(c.screen === screen, `The ${t(label!)} setting opens its screen`);
   }
   await reset('notifications');
@@ -561,18 +561,20 @@ async function settingsChecks() {
 async function appearanceChecks() {
   localStorage.removeItem('tabtalk:appearance');
   await reset('theme');
-  assert(query<HTMLSelectElement>('select').value === 'system' && query('select').children.length === 3, 'Appearance defaults to system and offers system, light and dark');
-  for (const value of ['light', 'dark', 'system']) { await input(query<HTMLSelectElement>('select'), value); assert(query('[data-theme]').getAttribute('data-theme') === value && localStorage.getItem('tabtalk:appearance') === value, `Choosing ${value} updates appearance and browser profile storage`); }
+  const names = { system: t('extension.copy.browserDefault'), light: t('extension.copy.light'), dark: t('extension.copy.dark') } as const;
+  const radios = () => [...host.querySelectorAll<HTMLButtonElement>('[role="radio"]')];
+  assert(radios().length === 3 && radios()[0]!.getAttribute('aria-checked') === 'true' && radios()[0]!.getAttribute('aria-label') === names.system, 'Appearance defaults to system and offers system, light and dark');
+  for (const value of ['light', 'dark', 'system'] as const) { await click(names[value]); assert(query('[data-theme]').getAttribute('data-theme') === value && localStorage.getItem('tabtalk:appearance') === value, `Choosing ${value} updates appearance and browser profile storage`); }
   const frame = document.createElement('iframe'); frame.src = 'about:blank'; await new Promise<void>(resolve => { frame.onload = () => resolve(); document.body.append(frame); });
   try { frame.contentWindow!.localStorage.setItem('tabtalk:appearance', 'dark'); await wait(); assert(query('[data-theme]').getAttribute('data-theme') === 'dark', 'A storage change in another same origin window synchronizes appearance'); } finally { frame.remove(); }
   const get = Storage.prototype.getItem, set = Storage.prototype.setItem;
   try {
     Storage.prototype.getItem = function (key) { if (key === 'tabtalk:appearance') throw Error('Storage unavailable'); return get.call(this, key); };
     Storage.prototype.setItem = function (key, value) { if (key === 'tabtalk:appearance') throw Error('Storage unavailable'); set.call(this, key, value); };
-    await input(query<HTMLSelectElement>('select'), 'light'); assert(query('[data-theme]').getAttribute('data-theme') === 'light', 'Appearance remains usable in memory when browser storage is unavailable');
+    await click(names.light); assert(query('[data-theme]').getAttribute('data-theme') === 'light', 'Appearance remains usable in memory when browser storage is unavailable');
   } finally { Storage.prototype.getItem = get; Storage.prototype.setItem = set; }
   await reset('app'); await clickKey('extension.copy.teamMenu'); await clickKey('extension.copy.settings');
-  await input(query<HTMLSelectElement>('#appearance'), 'dark'); await clickKey('extension.copy.signOut');
+  await click(names.dark); await clickKey('extension.copy.signOut');
   const confirm = [...document.querySelectorAll<HTMLButtonElement>('dialog button')].find(b => b.textContent === t('extension.copy.signOut'))!; confirm.click(); await wait();
   assert(recorded('logout').length === 1 && localStorage.getItem('tabtalk:appearance') === 'dark', 'Signing out does not reset the browser appearance preference');
 }
@@ -580,12 +582,17 @@ async function appearanceChecks() {
 async function privacyChecks() {
   await reset('privacy');
   assert(text().includes(t('extension.web.siteCount', { count: 2 })), 'Privacy displays the current granted website count');
+  assert(text().includes(t('extension.privacy.allowedCount', { count: 3 })), 'Privacy counts the permissions Chrome allows');
+  await click(t('extension.privacy.perm_sites')); await wait(200);
+  const permission = query('dialog[open], [role="dialog"][aria-modal="true"]', document);
+  assert(['room', 'signal', 'chart'].every(id => permission.textContent?.includes(t(`extension.privacy.feature_${id}`))) && button(t('extension.privacy.revoke'), permission), 'The site access drawer lists the features that use it and its one action, Revoke');
+  await clickKey('common.close'); await wait(200);
   for (const feature of ['share', 'token', 'signal', 'chart', 'room', 'shot', 'presence', 'notify'] as ReadKey[]) {
-    await click(t(`extension.privacy.feature_${feature}`)); await wait(200);
+    setSocialUi({ read: feature }); await wait(200);
     const drawer = query('dialog[open], [role="dialog"][aria-modal="true"]', document);
     if (feature === 'share') assert(drawer.textContent?.includes('Not stored; expires after 30 seconds'), 'The sharing disclosure currently says viewing expires after thirty seconds');
     for (const part of ['line', 'who', 'keep', 'no']) assert(drawer.textContent?.includes(t(`extension.privacy.read.${feature}.${part}`)), `The ${feature} disclosure shows its ${part} explanation`);
-    assert(button(t('common.close'), drawer) && buttons(drawer).every(b => [t('common.close'), t('extension.privacy.revoke')].includes(b.getAttribute('aria-label') ?? b.textContent?.trim() ?? '')), 'Feature disclosures offer only close and, for a granted permission, Revoke');
+    assert(button(t('common.close'), drawer) && buttons(drawer).every(b => b.getAttribute('aria-label') === t('common.close')), 'Feature disclosures offer only close');
     if (feature === 'room') assert(drawer.textContent?.includes(t('extension.privacy.perm_sites')) && !drawer.textContent.includes(t('extension.privacy.perm_tabs')) && !drawer.textContent.includes(t('extension.privacy.perm_active')), 'Room disclosure names only site access');
     await clickKey('common.close'); await wait(200);
   }

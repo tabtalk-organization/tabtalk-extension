@@ -1,30 +1,28 @@
-/* Page interaction: the master switch is the page's heading — a lit disc and title-size name, no card — so it reads above the three feature cards it governs. */
-.master { display:flex; align-items:center; gap:14px; min-height:56px; padding:4px 12px 4px 14px; }
-.masterIcon { flex:none; display:grid; place-items:center; width:40px; height:40px; border-radius:50%; background:var(--ui-control-surface); color:var(--ui-text-secondary); transition:background-color .22s var(--ui-ease-feedback), color .22s var(--ui-ease-feedback); }
-.master[data-on] .masterIcon { background:var(--ui-accent); color:var(--ui-on-accent); }
-.masterName { flex:1; min-width:0; font-size:var(--ui-type-title); line-height:22px; font-weight:600; }
+/* Page interaction: the switch for every site in its own card; its icon takes the accent while it is on. */
+.master > :first-child { transition:color .22s var(--ui-ease-feedback); }
+.master[data-on] > :first-child { color:var(--ui-accent); }
 
-/* One card per feature; the open one shows its options under the name. Master off: every card greys. */
-.cards { display:flex; flex-direction:column; gap:10px; transition:opacity .2s var(--ui-ease-feedback); }
-.cards[data-dim] { opacity:.45; }
-.card { --ui-field-surface:var(--ui-canvas); border-radius:var(--ui-radius-l); corner-shape:var(--ui-corner-shape); background:var(--ui-control-surface); overflow:hidden; }
-.head { display:flex; align-items:center; gap:8px; min-height:56px; padding-right:12px; }
-.toggle { flex:1; align-self:stretch; display:flex; align-items:center; gap:12px; min-width:0; padding:0 0 0 14px; border:0; background:none; color:var(--ui-text-primary); font:inherit; font-size:var(--ui-type-body); line-height:20px; font-weight:500; text-align:left; cursor:pointer; }
-.toggle:disabled { cursor:default; }
-.toggle:focus-visible { outline:var(--ui-focus-width) solid var(--ui-text-secondary); outline-offset:calc(-1 * var(--ui-focus-width)); }
-.icon { flex:none; display:grid; place-items:center; width:20px; height:20px; color:var(--ui-text-secondary); }
-.name { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-.chevron { flex:none; color:var(--ui-text-secondary); transition:transform .24s var(--ui-ease-feedback); }
-.card[data-open] .chevron { transform:rotate(90deg); }
-/* The options slide open and shut on a 0fr → 1fr track. */
-.body { display:grid; grid-template-rows:0fr; transition:grid-template-rows .28s var(--ui-ease-feedback); }
-.card[data-open] .body { grid-template-rows:1fr; }
-.inner { min-height:0; overflow:hidden; box-shadow:inset 0 1px 0 var(--ui-border-soft); opacity:0; transition:opacity .2s var(--ui-ease-feedback); }
-.card[data-open] .inner { opacity:1; }
-.inner [data-dim] { opacity:.45; transition:opacity .2s var(--ui-ease-feedback); }
+/* The features: a segmented choice over the chosen one's card. Master off: both grey and stay put. */
+.features { display:flex; flex-direction:column; gap:10px; min-width:0; transition:opacity .2s var(--ui-ease-feedback); }
+.features[data-dim] { opacity:.45; }
+.tabs { display:flex; gap:2px; padding:3px; border-radius:var(--ui-radius-m); corner-shape:var(--ui-corner-shape); background:var(--ui-control-surface); }
+.tabs button { flex:1 1 auto; display:flex; align-items:center; justify-content:center; gap:5px; min-width:0; min-height:var(--ui-target-min); padding:0 6px; border:0; border-radius:calc(var(--ui-radius-m) - 3px); corner-shape:var(--ui-corner-shape); background:transparent; color:var(--ui-text-secondary); font:inherit; font-size:var(--ui-type-callout); font-weight:500; white-space:nowrap; cursor:pointer; transition:background-color .18s var(--ui-ease-feedback), color .18s var(--ui-ease-feedback); }
+.tabName { min-width:0; overflow:hidden; text-overflow:ellipsis; }
+.tabs button:hover { color:var(--ui-text-primary); }
+.tabs button[aria-selected="true"] { background:var(--ui-canvas); color:var(--ui-text-primary); }
+.tabs button:focus-visible { outline:var(--ui-focus-width) solid var(--ui-text-secondary); outline-offset:calc(-1 * var(--ui-focus-width)); }
+/* A feature's dot: the accent while it runs (on means accent), the secondary ink while it is off. */
+.dot { flex:none; width:6px; height:6px; border-radius:50%; background:var(--ui-text-secondary); opacity:.5; transition:background-color .18s var(--ui-ease-feedback), opacity .18s var(--ui-ease-feedback); }
+.dot[data-on] { background:var(--ui-accent); opacity:1; }
 
-/* danmaku: Show on pages and its look, then the rows for strangers (Blocked, invites). */
-.section { padding-top:12px; }
-.label { display:block; margin:0 14px; font-size:var(--ui-type-footnote); line-height:16px; color:var(--ui-text-secondary); }
-.rows { box-shadow:inset 0 1px 0 var(--ui-border-soft); }
-@media (prefers-reduced-motion:reduce) { .masterIcon, .cards, .chevron, .body, .inner, .inner [data-dim] { transition:none; } }
+/* The chosen feature's card fades in when the choice changes. */
+.panel { animation:panel-in .18s var(--ui-ease-feedback); scroll-margin-block:16px; }
+@keyframes panel-in { from { opacity:0; } }
+.enable.enable { min-height:var(--ui-row-h-compact); }
+.body { box-shadow:inset 0 1px 0 var(--ui-border-soft); padding-top:6px; transition:opacity .2s var(--ui-ease-feedback); }
+.body[data-dim] { opacity:.45; }
+
+/* danmaku: under the look, the rows for strangers (Blocked, invites), divided like any settings card. */
+.rows { position:relative; box-shadow:inset 0 1px 0 var(--ui-border-soft); }
+.rows > * + *::before { content:""; position:absolute; inset-block-start:0; inset-inline:46px 0; height:1px; background:var(--ui-border-soft); pointer-events:none; }
+@media (prefers-reduced-motion:reduce) { .master > :first-child, .features, .tabs button, .dot, .body { transition:none; } .panel { animation:none; } }

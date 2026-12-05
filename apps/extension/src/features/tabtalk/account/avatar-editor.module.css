@@ -1,18 +1,24 @@
-.picker { display:flex; flex-direction:column; gap:var(--ui-space-4); }
-.preview { display:flex; align-items:center; gap:var(--ui-space-4); }
-.preview strong { font-size:var(--ui-type-body); font-weight:500; }
-.preview p { margin:4px 0 0; color:var(--ui-text-secondary); font-size:var(--ui-type-footnote); }
-.face { --avatar-size:64px; flex:none; }
-.tools { display:flex; flex-wrap:wrap; gap:var(--ui-space-2); }
+/* Avatar picker: a bottom sheet whose selected cell is the preview; upload is the first cell. Cells are 44px and fill the width, so all 24 presets fit one screen. */
+.picker { display:flex; flex-direction:column; gap:12px; }
 .fileInput { display:none; }
-.grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:var(--ui-space-3); }
-.option { position:relative; display:grid; place-items:center; min-width:0; aspect-ratio:1; padding:4px; border:2px solid transparent; border-radius:var(--ui-radius-l); corner-shape:var(--ui-corner-shape); background:transparent; cursor:pointer; }
-.option:hover { background:var(--ui-control-hover); }
-.option[aria-pressed="true"] { border-color:var(--ui-accent); background:var(--ui-accent-soft); }
-.option:focus-visible { outline:var(--ui-focus-width) solid var(--ui-text-secondary); outline-offset:var(--ui-focus-offset); }
+.grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(44px,1fr)); gap:10px; padding:4px; margin:-4px; }
+.option { position:relative; display:grid; place-items:center; min-width:0; aspect-ratio:1; padding:0; border:0; border-radius:50%; background:transparent; cursor:pointer; transition:box-shadow .2s var(--ui-ease-feedback); }
+.picker[data-shape="rounded"] .option { border-radius:var(--ui-radius-m); corner-shape:var(--ui-corner-shape); }
+.option:hover .thumbnail { filter:brightness(.94); }
+.option[aria-pressed="true"] { box-shadow:0 0 0 2px var(--ui-canvas), 0 0 0 4px var(--ui-selected-ring); }
+.option:focus-visible { outline:var(--ui-focus-width) solid var(--ui-text-secondary); outline-offset:4px; }
 .option:disabled { cursor:wait; opacity:.65; }
+.upload { background:var(--ui-control-surface); color:var(--ui-text-secondary); }
+.upload:hover:not(:disabled) { background:var(--ui-control-hover); color:var(--ui-text-primary); }
 .thumbnail { --avatar-size:100%; aspect-ratio:1; }
-.check { position:absolute; bottom:1px; right:1px; width:18px; height:18px; display:grid; place-items:center; background:var(--ui-accent); color:var(--ui-on-accent); border:2px solid var(--ui-canvas); border-radius:50%; }
+.reset { align-self:flex-start; margin-inline-start:-8px; }
+/* Account setup's name step: one scrolling row of 44px faces. */
+.strip { display:flex; gap:8px; overflow-x:auto; margin:-4px; padding:4px 4px 6px; scrollbar-width:none; overscroll-behavior-x:contain; }
+.stripOption { flex:none; display:grid; width:44px; height:44px; padding:0; border:0; border-radius:50%; background:none; cursor:pointer; transition:box-shadow .2s var(--ui-ease-feedback); }
+.stripOption[aria-pressed="true"] { box-shadow:0 0 0 2px var(--ui-canvas), 0 0 0 4px var(--ui-selected-ring); }
+.stripOption:focus-visible { outline:var(--ui-focus-width) solid var(--ui-text-secondary); outline-offset:4px; }
+.stripOption:disabled { cursor:default; opacity:.65; }
+.stripFace { --avatar-size:44px; }
 .trigger { position:relative; display:block; flex:none; padding:0; border:0; border-radius:50%; background:none; cursor:pointer; }
 .trigger:hover [data-person-avatar],.trigger:hover [data-team-avatar] { filter:brightness(.94); }
 .trigger:has([data-team-avatar]) { border-radius:var(--ui-radius-l); corner-shape:var(--ui-corner-shape); }
@@ -21,3 +27,4 @@
 .badge { position:absolute; right:-4px; bottom:-4px; display:grid; place-items:center; width:28px; height:28px; border:2px solid var(--ui-canvas); border-radius:50%; background:var(--ui-solid); color:var(--ui-on-solid); }
 .trigger:hover .badge { background:var(--ui-solid-hover); }
 .error { margin:0; font-size:var(--ui-type-callout); color:var(--ui-ink-error); }
+@media (prefers-reduced-motion:reduce) { .option,.stripOption { transition:none; } }

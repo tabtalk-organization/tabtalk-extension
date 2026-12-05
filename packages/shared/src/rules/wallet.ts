@@ -18,6 +18,8 @@ export const QUICK_PAY_LIMITS = { single: '100000000', daily: '400000000' } as c
 export const SETTLE_BATCH = 20;
 /** Counts and milliseconds; bounds payment orders, packet eligibility and sponsorship. */
 export const CHAIN_RULES = Object.freeze({
+  /** Whole TABS; the smallest transfer or tip, matching the escrow minimum share so dust payments cannot spend sponsored gas. */
+  minPayment: 1,
   /** Milliseconds; expires unsigned payment orders. */
   orderLifetimeMs: 5 * MINUTE_MS,
   /** Milliseconds present; qualifies room packet claims. */
@@ -45,5 +47,5 @@ export const PACKET_LIFETIMES = { team: DAY_MS, room: HOUR_MS } as const;
 export const PACKET_SETTLEMENT_MS = 2 * HOUR_MS;
 /** Transactions per account per UTC day; bounds operator sponsorship settings. */
 export const SPONSORED_DAILY_LIMIT = { min: 0, max: 10_000 } as const;
-/** ETH in wei; defaults the operator minimum market depth for displaying prices. */
+/** WBNB in wei; defaults the operator minimum market depth for displaying prices. */
 export const CHAIN_MINIMUM_LIQUIDITY = '0';

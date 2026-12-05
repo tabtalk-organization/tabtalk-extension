@@ -198,7 +198,8 @@ export function createContext(env: BackgroundEnv) {
     async pageLabels(): Promise<PageLabels & { capture: CaptureLabels }> {
       const { locale } = await language.get(), t = translator(locale);
       const capture: CaptureLabels = {
-        ...Object.fromEntries((['rectangle', 'arrow', 'pen', 'text', 'mosaic', 'undo', 'cancel', 'done'] as const).map(key => [key, t(`extension.capture.${key}`)])),
+        ...Object.fromEntries((['rectangle', 'arrow', 'pen', 'text', 'mosaic', 'undo', 'cancel'] as const).map(key => [key, t(`extension.capture.${key}`)])),
+        done: t('extension.capture.addToDraft'), hint: t('extension.capture.hint', { key: '{key}' }), exit: t('common.cancel'),
         copy: t('extension.copy.copy'), copied: t('extension.copy.copied'),
       } as CaptureLabels;
       return {

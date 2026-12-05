@@ -1,0 +1,23 @@
+/* Draft conflict: one line in primary ink, then the two versions as equal 32px choices on the canvas. */
+.conflict { display:flex; flex-direction:column; gap:8px; margin:0 0 10px; padding:0 2px; color:var(--ui-text-primary); font-size:var(--ui-type-footnote); line-height:18px; font-weight:600; animation:draftContentEnter .24s var(--ui-ease-feedback); }
+.choices { display:grid; grid-template-columns:1fr 1fr; gap:6px; }
+.choices > button { min-width:0; height:var(--ui-target-min); min-height:var(--ui-target-min); background:var(--ui-canvas); font-size:var(--ui-type-footnote); }
+.choices > button:not(:disabled):hover { background:var(--ui-control-hover); }
+
+/* While the connection is down: the one line above the text that says sending waits for it. */
+.offline { margin:0 0 6px; padding:0 6px; color:var(--ui-text-secondary); font-size:var(--ui-type-footnote); line-height:17px; animation:draftContentEnter .24s var(--ui-ease-feedback); }
+
+/* A read-only squad's unsent draft: a compact card, label row with text actions, at most three lines of text. */
+.kept { display:flex; flex-direction:column; padding:10px 12px 10px; border-radius:var(--ui-radius-xl); corner-shape:var(--ui-corner-shape); background:var(--ui-control-surface); }
+.keptHead { display:flex; align-items:center; gap:4px; margin-bottom:4px; }
+.keptHead > span { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--ui-text-secondary); font-size:var(--ui-type-footnote); font-weight:600; }
+.keptHead > button { height:var(--ui-target-min); min-height:var(--ui-target-min); padding:0 10px; background:var(--ui-canvas); font-size:var(--ui-type-footnote); }
+.keptHead > button:not(:disabled):hover { background:var(--ui-control-hover); }
+.keptText { margin:0; font-size:var(--ui-type-body); line-height:22px; overflow-wrap:anywhere; white-space:pre-wrap; display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; }
+.kept > :not(.keptHead):not(.keptText):not(.conflict) { margin-top:8px; }
+.keptImage { display:flex; align-items:center; gap:8px; font-size:var(--ui-type-footnote); }
+.keptImage img { width:40px; height:40px; object-fit:cover; border-radius:var(--ui-radius-m); corner-shape:var(--ui-corner-shape); }
+.keptImage span { flex:1; min-width:0; overflow-wrap:anywhere; }
+
+@keyframes draftContentEnter { from { opacity:0; transform:translateY(5px); } to { opacity:1; transform:translateY(0); } }
+@media (prefers-reduced-motion:reduce) { .conflict, .offline { animation:none; } }

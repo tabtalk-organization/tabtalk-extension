@@ -1,10 +1,5 @@
-/* Add sites, the grant sheet and the read drawer: a title row, the content on soft surfaces, the decision at the bottom. */
-.sheet { display:flex; flex-direction:column; padding:20px 16px 16px; }
-.head { display:flex; align-items:center; gap:12px; min-height:36px; margin:0 4px 10px; }
-.title { flex:1; min-width:0; margin:0; font-size:var(--ui-type-title); line-height:22px; font-weight:600; letter-spacing:-.01em; overflow-wrap:anywhere; }
-.title small { display:block; margin-top:1px; font-size:var(--ui-type-footnote); line-height:16px; font-weight:400; letter-spacing:0; color:var(--ui-text-secondary); }
+/* Add sites, the grant sheet and the read drawer (framed by ui/sheet-frame): the content on soft surfaces, the decision at the bottom. */
 .target { flex:none; display:grid; place-items:center; width:32px; height:32px; border-radius:var(--ui-radius-m); corner-shape:var(--ui-corner-shape); background:var(--ui-control-surface); color:var(--ui-text-secondary); }
-.close { margin-right:-6px; }
 
 /* The picker keeps its height while filters change; the title, search and categories stay on top, Add stays at the bottom. */
 .picker { height:calc(100% - 24px); padding-top:0; padding-bottom:0; }
@@ -16,26 +11,32 @@
 .chips button:hover { color:var(--ui-text-primary); }
 .chips button[aria-checked="true"] { background:var(--ui-solid); color:var(--ui-on-solid); }
 
-.grid { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:6px; padding-bottom:12px; }
-/* A 320px panel leaves a half-width tile too little for a name and its domain: one tile per row there. */
-@container tabtalk (max-width:340px) { .grid { grid-template-columns:minmax(0, 1fr); } }
-.tile { position:relative; display:flex; align-items:center; gap:10px; min-width:0; min-height:52px; padding:8px 32px 8px 10px; border:0; border-radius:var(--ui-radius-l); corner-shape:var(--ui-corner-shape); background:var(--ui-control-surface); color:var(--ui-text-primary); font:inherit; text-align:left; cursor:pointer; transition:background-color .15s, border-color .15s; }
-.tile:hover:not(:disabled) { background:var(--ui-control-hover); }
-.tile[aria-pressed="true"] { border:1px solid var(--ui-solid); background:var(--ui-canvas); box-shadow:inset 0 0 0 1px var(--ui-solid); }
-.tile[data-done] { background:var(--ui-control-surface); cursor:default; }
-.tile[data-done] .tileName, .tile[data-done] .tileHost { color:var(--ui-text-secondary); }
-.tile[data-custom] { border:1px dashed var(--ui-border-control); background:transparent; color:var(--ui-text-secondary); }
-.tileText { display:flex; flex-direction:column; min-width:0; }
-.tileLine { display:flex; align-items:center; gap:5px; min-width:0; }
-/* The same token tag as the site list's rows, in front of the domain so the name keeps the whole first line; on a tile it sits on the canvas colour. */
-.tag { flex:none; padding:0 5px; border-radius:var(--ui-radius-xs); corner-shape:var(--ui-corner-shape); background:var(--ui-canvas); color:var(--ui-text-secondary); font-size:var(--ui-type-caption); line-height:16px; font-weight:500; }
-.tile[aria-pressed="true"] .tag { background:var(--ui-control-surface); }
-.tileName { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:var(--ui-type-callout); line-height:18px; font-weight:500; }
-.tileHost { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:var(--ui-type-caption); line-height:15px; color:var(--ui-text-secondary); }
-.mark { position:absolute; top:50%; right:10px; display:grid; place-items:center; width:18px; height:18px; margin-top:-9px; border-radius:50%; background:var(--ui-canvas); color:var(--ui-on-solid); }
-.tile[aria-pressed="true"] .mark { background:var(--ui-solid); box-shadow:none; }
-.tile[data-done] .mark { background:var(--ui-control-surface); box-shadow:none; color:var(--ui-text-secondary); }
-.customMark { flex:none; display:grid; place-items:center; width:28px; height:28px; border-radius:var(--ui-radius-m); corner-shape:var(--ui-corner-shape); background:var(--ui-control-surface); }
+.list { display:flex; flex-direction:column; gap:8px; padding-bottom:12px; }
+.section { display:flex; flex-direction:column; gap:8px; min-width:0; }
+.sectionHead { display:flex; align-items:center; justify-content:space-between; gap:8px; min-height:16px; margin:6px 14px 0; font-size:var(--ui-type-footnote); line-height:16px; font-weight:500; color:var(--ui-text-secondary); }
+.selectAll { padding:0; border:0; background:none; color:var(--ui-text-primary); font:inherit; font-weight:500; cursor:pointer; }
+.selectAll:disabled { color:var(--ui-text-secondary); cursor:default; }
+.selectAll:focus-visible { outline:var(--ui-focus-width) solid var(--ui-text-secondary); outline-offset:var(--ui-focus-offset); border-radius:var(--ui-radius-xs); corner-shape:var(--ui-corner-shape); }
+/* One site per 52px row: logo, the name over its whole domain, a checkbox at the end; rows divide from the name's edge. */
+.listCard { display:flex; flex-direction:column; min-width:0; border-radius:var(--ui-radius-l); corner-shape:var(--ui-corner-shape); background:var(--ui-control-surface); overflow:hidden; }
+.pick { position:relative; display:flex; align-items:center; gap:12px; width:100%; min-width:0; min-height:var(--ui-row-h); padding:8px 12px 8px 14px; border:0; background:transparent; color:var(--ui-text-primary); font:inherit; text-align:left; cursor:pointer; transition:background-color .15s; }
+.pick + .pick::before { content:""; position:absolute; inset-block-start:0; inset-inline:54px 0; height:1px; background:var(--ui-border-soft); pointer-events:none; }
+.pick:hover:not(:disabled) { background:var(--ui-control-hover); }
+.pick[data-done] { cursor:default; }
+.pick[data-done] .pickName, .pick[data-done] .pickHost { color:var(--ui-text-secondary); }
+.pick[data-custom] { color:var(--ui-text-secondary); }
+.pickText { display:flex; flex:1; flex-direction:column; min-width:0; }
+.pickName { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:var(--ui-type-body); line-height:18px; font-weight:500; }
+.pickHost { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:var(--ui-type-footnote); line-height:16px; color:var(--ui-text-secondary); }
+.box { flex:none; display:grid; place-items:center; width:20px; height:20px; border-radius:var(--ui-radius-xs); corner-shape:var(--ui-corner-shape); background:var(--ui-canvas); box-shadow:inset 0 0 0 1.5px var(--ui-border-control); color:var(--ui-on-solid); transition:background-color .15s var(--ui-ease-feedback), box-shadow .15s var(--ui-ease-feedback); }
+.pick[aria-pressed="true"] .box { background:var(--ui-solid); box-shadow:none; }
+.added { flex:none; font-size:var(--ui-type-footnote); line-height:16px; color:var(--ui-text-secondary); white-space:nowrap; }
+.customMark { flex:none; display:grid; place-items:center; width:28px; height:28px; border-radius:var(--ui-radius-m); corner-shape:var(--ui-corner-shape); background:var(--ui-canvas); }
+/* The quiet alternative at the list's foot: a line of secondary text ending in its action. */
+.allowAll { display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin:4px 14px 0; font-size:var(--ui-type-footnote); line-height:18px; color:var(--ui-text-secondary); }
+.allowAll > svg { flex:none; }
+.allowAll button { padding:0; border:0; background:none; color:var(--ui-ink-accent); font:inherit; font-weight:500; cursor:pointer; }
+.allowAll button:focus-visible { outline:var(--ui-focus-width) solid var(--ui-text-secondary); outline-offset:var(--ui-focus-offset); border-radius:var(--ui-radius-xs); corner-shape:var(--ui-corner-shape); }
 .empty { margin:8px 4px 16px; font-size:var(--ui-type-callout); color:var(--ui-text-secondary); }
 .foot { position:sticky; bottom:0; margin:auto -16px 0; padding:10px 16px 16px; background:var(--ui-canvas); }
 
@@ -58,8 +59,8 @@
 
 .primary, .soft { width:100%; }
 .soft { margin-top:14px; }
-.chips button:focus-visible, .tile:focus-visible { outline:none; box-shadow:var(--ui-focus-ring); }
-@media (prefers-reduced-motion:reduce) { .tile { transition:none; } .swap > * { animation:none; } }
+.chips button:focus-visible, .pick:focus-visible { outline:none; box-shadow:var(--ui-focus-ring); }
+@media (prefers-reduced-motion:reduce) { .pick, .box { transition:none; } .swap > * { animation:none; } }
 
 /* Page interaction sheet: the site's own logo leads, its host under the name. */
 .headLogo { flex:none; display:block; }

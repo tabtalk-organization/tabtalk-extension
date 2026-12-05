@@ -15,7 +15,7 @@ const paths: Record<ImageWorkspaceTool | 'undo' | 'redo', string> = {
   mosaic: 'M3 3h6v6H3zM15 3h6v6h-6zM9 9h6v6H9zM3 15h6v6H3zM15 15h6v6h-6z',
   undo: 'M9 14 4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11', redo: 'm15 14 5-5-5-5m5 5H9.5a5.5 5.5 0 0 0 0 11H13',
 };
-export type ImageWorkspaceLabels = CaptureLabels & { pan: string; crop: string; redo: string };
+export type ImageWorkspaceLabels = Omit<CaptureLabels, 'hint' | 'exit'> & { pan: string; crop: string; redo: string };
 
 /** An original-pixel image document viewed through a disposable viewport; no chat render owns its lifetime. */
 export function createImageWorkspace(stage: HTMLElement, send: (message: PageUp) => void, src: string, inputLabels: ImageWorkspaceLabels, options: ImageWorkspaceOptions = {}) {

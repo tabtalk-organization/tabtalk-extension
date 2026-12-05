@@ -38,6 +38,11 @@
   --ui-space-5: 24px;
   --ui-space-6: 32px;
   --ui-space-7: 48px;
+  /* Layout rhythm: the gap between groups (settings cards, page sections), list and settings row heights, the smallest pointer target. */
+  --ui-gap-group: 20px;
+  --ui-row-h: 52px;
+  --ui-row-h-compact: 48px;
+  --ui-target-min: 32px;
   /* Font stacks from fonts.ts (tests/design-fonts.test.mjs keeps them equal). CSS uses these names, never font names. */
   --ui-font-sans: Geist, "Geist Fallback", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei UI", "Microsoft YaHei", "Noto Sans CJK SC", "Source Han Sans SC", sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji";
   --ui-font-mono: "Geist Mono", "Geist Mono Fallback", ui-monospace, SFMono-Regular, Menlo, Consolas, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei UI", "Microsoft YaHei", "Noto Sans CJK SC", "Source Han Sans SC", monospace;
@@ -53,6 +58,8 @@
   --ui-type-title: 17px;
   --ui-type-title-l: 20px;
   --ui-type-display: 24px;
+  /* In-page section titles (squad, danmaku, favourite groups): 13px, weight 600, primary ink. */
+  --ui-type-section: 13px;
   /* Website reading and page-title steps. */
   --ui-type-lead: 16px;
   --ui-type-lead-l: 18px;
@@ -76,6 +83,8 @@
   --ui-focus-width: 1px;
   --ui-focus-offset: 2px;
   --ui-focus-ring: 0 0 0 2px var(--background), 0 0 0 3px #888888;
+  /* Solid buttons (primary, ink, danger) take a thin accent outline instead of the grey one. */
+  --ui-focus-accent: var(--ui-accent);
 }
 
 /* Control surfaces, elevation and semantic text colors. */
@@ -158,18 +167,41 @@
   --ui-toast-text: #FFFFFF;
   --ui-toast-action: rgb(255 255 255 / 12%);
   /* Share viewing's key, the one control drawn with depth: raised off, latched into the accent when on. */
+  /* Purple means "on" and the primary action only. A selected or current item takes this neutral fill or ring. */
+  --ui-selected-surface: color-mix(in srgb, var(--ui-text-primary) 9%, var(--ui-canvas));
+  --ui-selected-ring: var(--ui-text-primary);
+  /* The one emphasis fill for a row that needs attention; pale lavender in light, deep twilight in dark. */
+  --ui-attention-soft: color-mix(in srgb, var(--ui-accent) 10%, var(--ui-canvas));
+  /* Warning state cards. */
+  --ui-warning-soft: color-mix(in srgb, var(--ui-ink-warning) 10%, var(--ui-canvas));
+  /* Public: what everyone watching a token can read (danmaku bar, sheet, details). Amber values, its own meaning, not a warning. */
+  --ui-public-surface: color-mix(in srgb, var(--ui-ink-warning) 7%, var(--ui-canvas));
+  --ui-public-surface-hover: color-mix(in srgb, var(--ui-ink-warning) 12%, var(--ui-canvas));
+  --ui-public-chip: color-mix(in srgb, var(--ui-ink-warning) 14%, var(--ui-canvas));
+  --ui-public-ink: var(--ui-ink-warning);
+  /* Money states, each a soft fill with its ink: in progress purple, outcome unknown amber, failed red, done green, closed (cancelled, expired) neutral. */
+  --st-pending-soft: var(--ui-attention-soft);
+  --st-pending-ink: var(--ui-ink-accent);
+  --st-unknown-soft: color-mix(in srgb, var(--ui-ink-warning) 12%, var(--ui-canvas));
+  --st-unknown-ink: var(--ui-ink-warning);
+  --st-failed-soft: color-mix(in srgb, var(--ui-ink-error) 10%, var(--ui-canvas));
+  --st-failed-ink: var(--ui-ink-error);
+  --st-done-soft: color-mix(in srgb, var(--ui-ink-success) 10%, var(--ui-canvas));
+  --st-done-ink: var(--ui-ink-success);
+  --st-closed-soft: var(--ui-control-surface);
+  --st-closed-ink: var(--ui-text-secondary);
 }
 [data-tabtalk-app][data-appearance="dark"] {
   color-scheme: dark;
   --background: #141414;
   --foreground: #EDEDED;
   --border: #333333;
-  --ui-control-surface: #1F1F1F;
+  --ui-control-surface: #232323;
   --ui-logo-plate-light: #F4F4F4;
   --ui-logo-plate-dark: var(--ui-control-surface);
   --ui-glyph-plate-light: #F4F4F4;
   --ui-glyph-plate-dark: transparent;
-  --ui-control-hover: #292929;
+  --ui-control-hover: #2C2C2C;
   --ui-control-recess: #191919;
   --ui-disabled-surface: #242424;
   --ui-text-secondary: #9E9E9E;
@@ -178,6 +210,8 @@
   --ui-ink-accent: #BBA4FF;
   /* Dark selected surfaces stay neutral; own messages take a deep twilight purple. */
   --ui-accent-soft: #2A2A2A;
+  --ui-attention-soft: #241D3D;
+  --ui-selected-surface: #333333;
   --ui-bubble-self: #2E2552;
   --ui-bubble-self-ink: #ECE6FF;
   --ui-bubble-self-mention: rgb(143 102 255 / 26%);
@@ -199,12 +233,12 @@
   --background: #141414;
   --foreground: #EDEDED;
   --border: #333333;
-  --ui-control-surface: #1F1F1F;
+  --ui-control-surface: #232323;
   --ui-logo-plate-light: #F4F4F4;
   --ui-logo-plate-dark: var(--ui-control-surface);
   --ui-glyph-plate-light: #F4F4F4;
   --ui-glyph-plate-dark: transparent;
-  --ui-control-hover: #292929;
+  --ui-control-hover: #2C2C2C;
   --ui-control-recess: #191919;
   --ui-disabled-surface: #242424;
   --ui-text-secondary: #9E9E9E;
@@ -213,6 +247,8 @@
   --ui-ink-accent: #BBA4FF;
   /* Dark selected surfaces stay neutral; own messages take a deep twilight purple. */
   --ui-accent-soft: #2A2A2A;
+  --ui-attention-soft: #241D3D;
+  --ui-selected-surface: #333333;
   --ui-bubble-self: #2E2552;
   --ui-bubble-self-ink: #ECE6FF;
   --ui-bubble-self-mention: rgb(143 102 255 / 26%);

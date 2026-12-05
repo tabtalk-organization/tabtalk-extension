@@ -154,13 +154,13 @@ function WheelEditor({ value, keys, onChange, onKey }: { value: WheelEntry[]; ke
           aria-checked={slot === index} tabIndex={slot === index ? 0 : -1} aria-label={t('extension.signal.wheelSlot', { n: index + 1, name: name(entry) })} data-emote={isEmote(entry) || undefined} onClick={() => setSlot(index)}>
           <WheelArt entry={entry} />
         </button></Tooltip>)}
-        <span className={s.hub} aria-hidden="true"><span className={s.hubKeys}>{keys.map(modifier => <kbd key={modifier}>{keySymbols[modifier]}</kbd>)}</span><small>{t('extension.signal.keyDrag')}</small></span>
+        <span className={s.hub} aria-hidden="true"><span className={s.hubKeys}>{keys.map(modifier => <kbd key={modifier}>{keySymbols[modifier]}</kbd>)}</span></span>
       </div>
     </div>
     <div className={s.bar}>
       {editing
         ? <span className={s.keyChips} role="group" aria-label={t('extension.signal.key')}>{signalModifiers.map(modifier => <button key={modifier} type="button" aria-pressed={keys.includes(modifier)} onClick={() => toggleKey(modifier)}>{keyNames[modifier]}</button>)}</span>
-        : <span className={s.barLabel}>{t('extension.signal.key')}<Keys value={keys} /></span>}
+        : <span className={s.barLabel}>{t.rich('extension.signal.keyHint', { keys: () => <Keys value={keys} /> })}</span>}
       <Button size="sm" variant="quiet" onClick={() => setEditing(on => !on)}>{t(editing ? 'extension.capture.done' : 'extension.signal.keyChange')}</Button>
     </div>
     <div className={s.bar}>

@@ -49,8 +49,15 @@
 .facts dt { flex:none; font-size:var(--ui-type-callout); color:var(--ui-text-secondary); }
 .facts dd { min-width:0; margin:0; font-size:var(--ui-type-callout); font-weight:500; text-align:right; }
 .facts > [data-stack] { flex-direction:column; align-items:stretch; gap:4px; padding:10px 14px; }
-/* A full address breaks into even lines (21 + 21), never a line with one character left over, so it can be checked in halves. */
-.facts > [data-stack] dd { text-align:left; word-break:break-all; text-wrap:balance; }
+.facts > [data-stack] dd { text-align:left; }
+.tabular { font-variant-numeric:tabular-nums; }
+.hashCell { display:inline-flex; align-items:center; gap:2px; }
+.linkButton { display:inline-flex; align-items:center; gap:3px; min-height:28px; padding:0 6px; border:0; border-radius:var(--ui-radius-pill); background:transparent; color:var(--ui-text-secondary); font:inherit; font-size:var(--ui-type-footnote); font-weight:500; cursor:pointer; transition:background-color .18s, color .18s; }
+.linkButton:hover { background:var(--ui-control-hover); color:var(--ui-text-primary); }
+.linkButton[data-copied] { color:var(--ui-ink-success); }
+.linkButton svg { width:13px; height:13px; }
+.closeNote { color:var(--ui-text-secondary); font-size:var(--ui-type-footnote); line-height:20px; }
+.amountLabel { font-size:var(--ui-type-footnote); color:var(--ui-text-secondary); }
 .pin { display:flex; flex-direction:column; align-items:stretch; gap:10px; }
 .pin > span { font-size:var(--ui-type-footnote); color:var(--ui-text-secondary); text-align:center; }
 .error[data-busy] { color:var(--ui-text-secondary); }
@@ -71,6 +78,9 @@
 .stages li[data-state=offline] { color:var(--ui-text-secondary); }
 .stageOffline { width:12px; height:12px; color:var(--ui-text-secondary); }
 .stages li[data-state=failed] { color:var(--ui-ink-error); font-weight:600; }
+/* Result unknown: the last stage turns amber with a question mark; nothing turns or fills past it. */
+.stages li[data-state=unknown] { color:var(--st-unknown-ink); font-weight:600; }
+.stageUnknown { display:grid; place-items:center; width:24px; height:24px; border-radius:50%; background:var(--st-unknown-soft); color:var(--st-unknown-ink); box-shadow:inset 0 0 0 2px var(--st-unknown-ink); font-size:var(--ui-type-callout); font-weight:600; line-height:1; }
 .stages li[data-state=failed] .stageNode { box-shadow:0 0 0 4px var(--ui-canvas); }
 .stageFailed { display:grid; place-items:center; width:24px; height:24px; border-radius:50%; background:var(--ui-ink-error); color:var(--ui-canvas); animation:stageCore .42s cubic-bezier(.34,1.56,.64,1) both; }
 .stageFailed svg { width:13px; height:13px; stroke-width:3; }
@@ -81,5 +91,5 @@
 .error { margin:0; min-height:20px; color:var(--ui-ink-error); font-size:var(--ui-type-footnote); line-height:20px; text-align:center; }
 .error[data-center] { font-size:var(--ui-type-callout); }
 
-.segment button:focus-visible, .line:focus-visible, .max:focus-visible { outline:var(--ui-focus-width) solid var(--ui-text-secondary); outline-offset:var(--ui-focus-offset); }
-@media (prefers-reduced-motion:reduce) { .segment button, .line, .amountBox, .hero, .stages li { transition:none; } .stageSpin, .stageCore { animation:none; } }
+.segment button:focus-visible, .line:focus-visible, .max:focus-visible, .linkButton:focus-visible { outline:var(--ui-focus-width) solid var(--ui-text-secondary); outline-offset:var(--ui-focus-offset); }
+@media (prefers-reduced-motion:reduce) { .segment button, .line, .amountBox, .hero, .stages li, .linkButton { transition:none; } .stageSpin, .stageCore { animation:none; } }

@@ -1,0 +1,30 @@
+/* Top slot status: at least 52px, two lines (title, consequence), soft warning surface for trouble, neutral for waiting and read-only. */
+.card {
+  display:flex;
+  align-items:center;
+  gap:10px;
+  min-width:0;
+  min-height:var(--ui-row-h);
+  padding:8px 6px 8px 10px;
+  border-radius:var(--ui-radius-l);
+  corner-shape:var(--ui-corner-shape);
+  background:var(--ui-warning-soft);
+  color:var(--ui-text-primary);
+  transition:background-color .24s var(--ui-ease-feedback);
+}
+.card[data-tone=plain] { background:var(--ui-control-surface); }
+.icon { display:grid; place-items:center; flex-shrink:0; width:28px; height:28px; border-radius:50%; background:var(--ui-canvas); color:var(--ui-ink-warning); }
+.card[data-tone=plain] .icon { color:var(--ui-text-secondary); }
+.icon svg { width:15px; height:15px; }
+.body { display:flex; flex-direction:column; flex:1; min-width:0; }
+.title { font-size:var(--ui-type-callout); line-height:18px; font-weight:600; overflow-wrap:anywhere; }
+.detail { font-size:var(--ui-type-footnote); line-height:17px; color:var(--ui-text-secondary); text-wrap:pretty; overflow-wrap:anywhere; }
+.card .action { flex-shrink:0; min-height:var(--ui-target-min); height:var(--ui-target-min); padding:0 12px; border-radius:var(--ui-radius-pill); font-size:var(--ui-type-footnote); font-weight:600; }
+.card .action:not([data-primary]) { background:var(--ui-canvas); }
+.card .action:not([data-primary]):not(:disabled):hover { background:var(--ui-control-hover); }
+.card .action[aria-busy] { cursor:progress; }
+@media (prefers-reduced-motion:reduce) { .card { transition:none; } }
+
+/* No cached squads: the one sentence sits a little above the optical centre, in line with the brand above it. */
+.empty > :last-child { padding-bottom:max(64px, 18dvh); }
+.empty .emptySettings { color:var(--ui-text-secondary); }

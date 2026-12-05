@@ -31,7 +31,7 @@ export async function start(this: SessionRuntime) {
     const vault = isValidVault(stored) ? stored : undefined;
     if (session && (!device || !vault || device.crypto !== 'ready')) {
       this.session = session;
-      await Promise.all([this.revokeDevice(session), this.clearDevice(false)]); runtime.state.error = uiMessage('extension.runtime.loginIncomplete');
+      await Promise.all([this.revokeDevice(session), this.clearDevice(false)]); runtime.state.error = uiMessage('extension.runtime.loginIncomplete'); runtime.state.signedOut = 'incomplete';
     } else if (session) {
       try { await this.connect(session); }
       catch (error) { if (error instanceof ApiError && error.status === 401) { if (this.session) await this.expireRuntimeDevice(); } else if (runtime.state.connection.service !== 'unavailable' && runtime.state.connection.messaging !== 'failed') runtime.state.connection.messaging = 'unavailable'; }

@@ -51,7 +51,7 @@ test('oversize encodings are resized again before attaching, including a PNG fal
 });
 
 function editorFixture(options) {
-  const labels = Object.fromEntries(['rectangle', 'arrow', 'pen', 'text', 'mosaic', 'undo', 'copy', 'cancel', 'done', 'copied'].map(key => [key, key]));
+  const labels = { ...Object.fromEntries(['rectangle', 'arrow', 'pen', 'text', 'mosaic', 'undo', 'copy', 'cancel', 'done', 'copied', 'exit'].map(key => [key, key])), hint: 'Drag · {key} to exit' };
   const { document } = parseHTML('<html><body></body></html>');
   const stage = document.createElement('div');
   const listeners = new Map(), timers = new Map(), messages = [];
@@ -139,6 +139,22 @@ test('capture actions renew the two-minute idle timer but never the ten-minute m
   assert.equal(f.messages.length, 0);
   f.fire('input'); f.advance(1);
   assert.equal(f.messages[0].type, 'capture-cancel');
+});
+
+test('the select phase hint names Esc, cancels with its own button and steps aside while dragging', () => {
+  const f = editorFixture({ timeoutMs: null });
+  const hint = f.root.querySelector('.capture-hint');
+  assert.equal(hint.querySelector('kbd').textContent, 'Esc');
+  assert.equal(hint.textContent.startsWith('Drag · Esc to exit'), true);
+  f.fire('pointerdown', {}, hint.querySelector('button'));
+  assert.equal(f.root.dataset.dragging, undefined, 'a press on the hint never starts a selection');
+  f.fire('pointerdown');
+  assert.equal(f.root.dataset.dragging, 'true');
+  f.fire('pointerup', { clientX: 40, clientY: 40 });
+  assert.equal(f.root.dataset.dragging, undefined);
+  const g = editorFixture({ timeoutMs: null });
+  g.fire('click', {}, g.root.querySelector('.capture-hint button'));
+  assert.equal(g.messages[0].type, 'capture-cancel');
 });
 
 test('synthetic activity cannot keep a capture alive', () => {

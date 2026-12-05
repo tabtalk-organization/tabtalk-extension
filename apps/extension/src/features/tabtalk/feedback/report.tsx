@@ -21,6 +21,11 @@ export type ReportTarget = { kind: 'message' | 'team' | 'account'; targetId: str
 
 type Reason = typeof reasons[number];
 
+/**
+ * Report: what is reported (the page title says message, squad or account), one reason from a single column of choices, an optional note
+ * ("Other" makes it required), and the decision held at the bottom with what is sent written right above it. The result shows in place and
+ * leaves one next step: Back once sent, Retry check while the outcome is unknown, Submit again (with everything kept) after a failure.
+ */
 export function Report({ c, target }: { c: TabtalkController; target: ReportTarget }) {
   const t = useTranslations();
   const [reason, setReason] = useState<Reason>();
@@ -45,22 +50,24 @@ export function Report({ c, target }: { c: TabtalkController; target: ReportTarg
     event.preventDefault(); if (busy || !ready || !reason) return; setBusy(true);
     try { const result = await c.live.command('report', { accountId: c.data.self, kind: target.kind, targetId: target.targetId, reason, note: details.trim(), snapshot: target.preview, image: includeImage ? target.image?.src : undefined, key }); if (result.pending) { setPending(true); setOutcome({ tone: 'warning', message: uiMessage('extension.copy.reportUnknown') }); } else { setPending(false); setOutcome({ tone: 'success', message: uiMessage(result.recovered ? 'extension.copy.reportAlreadySent' : 'extension.copy.reportSent') }); } } catch (error) { setPending(false); setOutcome({ tone: 'error', message: failureText(error, 'extension.copy.reportFailed') }); } finally { setBusy(false); }
   }}>
-    <section className={r.section} aria-labelledby="report-target-title">
-      <h2 id="report-target-title" className={r.title}>{t(target.kind === 'message' ? 'extension.copy.reportMessage' : target.kind === 'team' ? 'extension.copy.reportTeam' : 'extension.copy.reportAccount')}</h2>
-      <div className={r.target}>
-        {subject && <div className={r.subject}>{target.kind === 'team' ? target.team && <TeamAvatar team={target.team} size="sm" /> : person && <PersonAvatar person={person} size="sm" />}<strong>{subject}</strong>{target.kind === 'account' && <small>#{target.targetId.slice(0, 6)}</small>}</div>}
-        {body && <p className={r.body}>{body}</p>}
-        {target.image && <motion.img className={r.image} src={target.image.src} alt={target.image.name} />}
-        {target.image && <Checkbox className={r.attach} label={t('extension.copy.reportImage')} checked={includeImage} disabled={locked} onChange={event => setIncludeImage(event.target.checked)} />}
-      </div>
-      <p className={r.privacy}><ShieldCheck size={14} aria-hidden="true" />{t('extension.copy.reportPrivacy')}</p>
-    </section>
+    <div className={r.target}>
+      {subject && <div className={r.subject}>{target.kind === 'team' ? target.team && <TeamAvatar team={target.team} size="sm" /> : person && <PersonAvatar person={person} size="sm" />}<strong>{subject}</strong>{target.kind === 'account' && <small>#{target.targetId.slice(0, 6)}</small>}</div>}
+      {body && <p className={r.body}>{body}</p>}
+      {target.image && <motion.img className={r.image} src={target.image.src} alt={target.image.name} />}
+      {target.image && <Checkbox className={r.attach} label={t('extension.copy.reportImage')} checked={includeImage} disabled={locked} onChange={event => setIncludeImage(event.target.checked)} />}
+    </div>
     <fieldset className={r.section} disabled={locked}>
       <legend className={r.title}>{t('extension.copy.reportReasonTitle')}</legend>
-      <div className={r.reasons}>{reasons.map(value => <label key={value} className={r.reason} data-checked={reason === value || undefined}><input type="radio" name="report-reason" value={value} checked={reason === value} onChange={() => setReason(value)} required />{reasonLabel(value)}</label>)}</div>
+      <div className={r.reasons}>{reasons.map(value => <label key={value} className={r.reason} data-checked={reason === value || undefined}>
+        <input type="radio" name="report-reason" value={value} checked={reason === value} onChange={() => setReason(value)} required />
+        <span>{reasonLabel(value)}</span><span className={r.radio} aria-hidden="true" />
+      </label>)}</div>
     </fieldset>
     <Field id="report-details" label={t('extension.copy.reportReason')} optional={reason === 'other' ? undefined : t('extension.copy.optional')} counter={<CharacterCount label={t('extension.dynamic.characterCount', { count: characterLength(details.trim()), maximum: DETAIL_LIMIT, excess: Math.max(0, characterLength(details.trim()) - DETAIL_LIMIT) })} value={details} limit={DETAIL_LIMIT} />}>{props => <Textarea {...props} rows={3} aria-invalid={tooLong} value={details} disabled={locked} placeholder={t('extension.copy.reportDetailsPlaceholder')} onChange={event => setDetails(event.target.value)} />}</Field>
     {outcome && <InlineFeedback tone={outcome.tone}>{text(outcome.message)}</InlineFeedback>}
-    <div className={r.actions}>{sent ? <Button onClick={() => c.go('chat')}>{t('common.back')}</Button> : <><Button onClick={() => c.go('chat')}>{pending ? t('common.back') : t('common.cancel')}</Button><Button loadingLabel={t('common.working')} type="submit" variant="primary" loading={busy} disabled={!ready}>{pending ? t('extension.copy.retryCheck') : t('extension.copy.submitReport')}</Button></>}</div>
+    <div className={r.bar}>
+      {!sent && <p className={r.privacy}><ShieldCheck size={14} aria-hidden="true" />{t('extension.copy.reportPrivacy')}</p>}
+      <div className={r.actions}>{sent ? <Button onClick={() => c.go('chat')}>{t('common.back')}</Button> : <><Button onClick={() => c.go('chat')}>{pending ? t('common.back') : t('common.cancel')}</Button><Button loadingLabel={t('common.working')} type="submit" variant="primary" loading={busy} disabled={!ready}>{pending ? t('extension.copy.retryCheck') : t('extension.copy.submitReport')}</Button></>}</div>
+    </div>
   </form>;
 }

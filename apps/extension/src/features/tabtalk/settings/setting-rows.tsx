@@ -1,14 +1,18 @@
 'use client';
 import type { ReactNode } from 'react';
 import { ArrowUpRight, ChevronRight, Trash2 } from 'lucide-react';
+import { Button, type ButtonProps } from '@tabtalk/ui/button';
 import { Select, type SelectProps } from '@tabtalk/ui/select';
 import s from './setting-rows.module.css';
 
-/** A titled card of rows; the title is the 12px group label every settings screen shares. `dim`: it depends on a switch that is off — shown, greyed and inert, never hidden. */
-export function SettingGroup({ title, aside, label, dim, children }: { title?: ReactNode; aside?: ReactNode; label?: string; dim?: boolean; children: ReactNode }) {
+/**
+ * A titled card of rows; the title is the 12px group label every settings screen shares. `dim`: it depends on a switch that is off — shown, greyed and inert, never hidden.
+ * `compact`: its rows are single-line (no state line) and take the 48px height instead of 52px.
+ */
+export function SettingGroup({ title, aside, label, dim, compact, children }: { title?: ReactNode; aside?: ReactNode; label?: string; dim?: boolean; compact?: boolean; children: ReactNode }) {
   return <section className={s.group} aria-label={label} data-dim={dim || undefined} inert={dim}>
     {title && <div className={s.head}><span>{title}</span>{aside && <small>{aside}</small>}</div>}
-    <div className={s.card}>{children}</div>
+    <div className={s.card} data-compact={compact || undefined}>{children}</div>
   </section>;
 }
 
@@ -43,6 +47,16 @@ export function ValueSelect({ options, ...props }: Omit<SelectProps, 'options' |
 /** A page's one destructive action: last on the page, alone in its own card as a red row with its icon, so it never sits among everyday rows. */
 export function SettingDanger({ icon = <Trash2 size={16} />, children, onClick }: { icon?: ReactNode; children: ReactNode; onClick: () => void }) {
   return <div className={s.card}><button type="button" className={s.row} data-tone="danger" data-danger onClick={onClick}><span className={s.icon} aria-hidden="true">{icon}</span><span className={s.text}><strong>{children}</strong></span></button></div>;
+}
+
+/** A row's one on-the-spot action (Copy, Clear, Retry, Replay): a 12px quiet pill on the canvas, never a link into another page. */
+export function SettingAction({ className, ...props }: Omit<ButtonProps, 'size' | 'variant'>) {
+  return <Button {...props} size="xs" className={className ? `${s.action} ${className}` : s.action} />;
+}
+
+/** A state word at a row's end with its dot: accent ink while on (Allowed, 2 sites), secondary while off. */
+export function SettingState({ on, children }: { on?: boolean; children: ReactNode }) {
+  return <span className={s.state} data-on={on || undefined}>{children}</span>;
 }
 
 export function SettingCount({ children }: { children: ReactNode }) {

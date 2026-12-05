@@ -1,9 +1,12 @@
 /* A token's danmaku under its Details: it fills the rest of the page edge to edge; the rule above it is inset to the page gutters. */
 .danmaku { display:flex; flex-direction:column; gap:4px; flex:1; min-height:0; margin:0 -16px; padding-top:12px; background:linear-gradient(var(--ui-border-soft), var(--ui-border-soft)) 16px 0 / calc(100% - 32px) 1px no-repeat; }
 .head { display:flex; align-items:center; gap:12px; min-height:24px; margin:0; padding:0 20px; color:var(--ui-text-secondary); font-size:var(--ui-type-footnote); line-height:16px; font-weight:500; }
-.head > span { flex:1; min-width:0; }
-.watch { display:inline-flex; align-items:center; gap:6px; flex:none; height:24px; margin-right:-4px; padding:0 4px; border:0; border-radius:var(--ui-radius-m); corner-shape:var(--ui-corner-shape); background:transparent; color:var(--ui-text-secondary); font:inherit; font-weight:400; font-variant-numeric:tabular-nums; white-space:nowrap; cursor:pointer; transition:background-color .16s ease, color .16s ease; }
+/* "Danmaku" reads as a section title, its Public mark beside it; who is watching stays quiet on the right. */
+.title { flex:1; display:flex; align-items:center; gap:6px; min-width:0; }
+.title > span:first-child { min-width:0; overflow:hidden; color:var(--ui-text-primary); font-size:var(--ui-type-section); font-weight:600; text-overflow:ellipsis; white-space:nowrap; }
+.watch { display:inline-flex; align-items:center; gap:6px; flex:none; height:24px; margin-right:-4px; padding:0 2px 0 4px; border:0; border-radius:var(--ui-radius-m); corner-shape:var(--ui-corner-shape); background:transparent; color:var(--ui-text-secondary); font:inherit; font-weight:400; font-variant-numeric:tabular-nums; white-space:nowrap; cursor:pointer; transition:background-color .16s ease, color .16s ease; }
 .watch:hover { background:var(--ui-control-hover); color:var(--ui-text-primary); }
+.watch > svg { flex:none; margin-left:-2px; }
 .lines { position:relative; display:flex; flex-direction:column; flex:1; min-height:120px; }
 .danmaku > [class*=feedback] { margin-inline:16px; }
 /* In the danmaku sheet it fills the sheet under the sheet's head: no page gutters to undo, no rule of its own. */
@@ -18,15 +21,18 @@
 .counter { flex:none; color:var(--ui-text-secondary); font-size:var(--ui-type-caption); font-variant-numeric:tabular-nums; }
 .counter[data-over] { color:var(--ui-ink-error); }
 
-/* One line per danmaku: a 20px face, the name then the words; like and ⋯ in their own columns, level with the first line. */
-.lines [data-room-line] { grid-template-columns:20px minmax(0, 1fr) auto auto; column-gap:8px; padding:5px 8px; align-items:start; }
+/* One line per danmaku: a 20px face, the name then the words, and the line's end (like) on the right edge, level with the first line. */
+.lines [data-room-line] { grid-template-columns:20px minmax(0, 1fr) auto; column-gap:8px; padding:5px 8px; align-items:start; }
 .lines [data-room-line] > button:first-child { width:20px; height:20px; overflow:visible; }
 .lines [data-room-line] > button:first-child > * { flex:none; transform:scale(.715); transform-origin:0 0; }
 .lines [data-room-line] > div:nth-child(2) { display:flex; flex-wrap:wrap; align-items:baseline; column-gap:8px; }
 .lines [data-room-line] > div:nth-child(2) > div:first-child time { display:none; }
 .lines [data-room-line] p { line-height:20px; }
-.lines [data-room-line] > [class*=like], .lines [data-room-line] > span:last-child { align-self:start; margin-top:-2px; margin-bottom:0; }
-.lines [data-room-line] > span:last-child { position:static; display:flex; align-items:center; height:24px; margin-right:-4px; }
-.lines [data-room-line] > span:last-child > button { width:24px; height:24px; min-width:24px; min-height:24px; padding:0; }
 /* tip under a line keeps its own row, under the words. */
 .lines [data-room-line] > div:nth-child(2) > [class*=tipNote] { flex-basis:100%; }
+
+/* Slow mode: the waiting send key stays legible — a ring fills in the accent around the seconds left (--slow-done, 0 to 1); reduced motion keeps the seconds only. */
+.wait.wait:disabled { position:relative; border-radius:50%; opacity:1; background:conic-gradient(var(--ui-ink-accent) calc(var(--slow-done, 0) * 1turn), var(--ui-control-recess) 0); color:var(--ui-text-primary); font-size:var(--ui-type-footnote); font-weight:600; font-variant-numeric:tabular-nums; }
+.wait.wait::before { content:""; position:absolute; inset:2.5px; border-radius:50%; background:var(--ui-control-surface); }
+.wait.wait > * { position:relative; }
+@media (prefers-reduced-motion:reduce) { .wait.wait:disabled { background:var(--ui-control-recess); } .wait.wait::before { display:none; } }

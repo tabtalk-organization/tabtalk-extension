@@ -59,6 +59,17 @@ export function allowedSites(c: TabtalkController, grants: Grants) {
   return { all: grants.broad, hosts: [...grants.hosts].sort((a, b) => order(a) - order(b) || a.localeCompare(b)) };
 }
 
+/** The Chrome permissions Tabtalk can ask for and give back (the ones that came with the install are not counted). */
+export const revocable = ['sites', 'notifications', 'tabs', 'tabGroups'] as const;
+export type Revocable = typeof revocable[number];
+export function permissionGranted(grants: Grants, permission: Revocable) {
+  return permission === 'sites' ? grants.broad || grants.hosts.length > 0 : grants[permission];
+}
+/** How many of them Chrome allows now; unknown until the first read completes. */
+export function allowedCount(grants: Grants) {
+  return grants.ready ? revocable.filter(permission => permissionGranted(grants, permission)).length : undefined;
+}
+
 /** Chrome allows reading and changing this site. */
 export function siteAllowed(c: TabtalkController, grants: Grants, host: string) {
   return grants.site(host);

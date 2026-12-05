@@ -1,0 +1,33 @@
+/* Funds state, shared by the wallet home, the payment sheet, the in-progress cards and the chat cards. Colours come from the --st-* tokens. */
+.pill { display:inline-flex; flex:none; align-items:center; gap:5px; height:22px; padding:0 8px; border-radius:var(--ui-radius-pill); font-size:var(--ui-type-caption); font-weight:600; white-space:nowrap; }
+.pill svg { width:12px; height:12px; stroke-width:2.6; }
+.pill[data-tone=pending] { background:var(--st-pending-soft); color:var(--st-pending-ink); }
+.pill[data-tone=unknown] { background:var(--st-unknown-soft); color:var(--st-unknown-ink); }
+.pill[data-tone=failed] { background:var(--st-failed-soft); color:var(--st-failed-ink); }
+.pill[data-tone=done] { background:var(--st-done-soft); color:var(--st-done-ink); }
+.pill[data-tone=closed] { background:var(--ui-control-recess); color:var(--st-closed-ink); }
+/* A thin arc turning around a dot, sized to the pill text. */
+.ring { position:relative; flex:none; width:10px; height:10px; border-radius:50%; }
+.ring::before { content:""; position:absolute; inset:0; border-radius:50%; border:1.5px solid transparent; border-top-color:currentColor; border-right-color:currentColor; animation:fundsSpin .9s linear infinite; }
+.ring::after { content:""; position:absolute; inset:3px; border-radius:50%; background:currentColor; }
+@keyframes fundsSpin { to { rotate:360deg; } }
+
+.note { display:flex; align-items:flex-start; gap:10px; padding:12px 14px; border-radius:var(--ui-radius-l); corner-shape:var(--ui-corner-shape); font-size:var(--ui-type-callout); line-height:19px; }
+.note[data-tone=unknown] { background:var(--st-unknown-soft); }
+.note[data-tone=failed] { background:var(--st-failed-soft); }
+.note[data-tone=closed] { background:var(--ui-control-surface); }
+.noteIcon { flex:none; display:inline-flex; margin-top:2px; color:var(--st-closed-ink); }
+.note[data-tone=unknown] .noteIcon { color:var(--st-unknown-ink); }
+.note[data-tone=failed] .noteIcon { color:var(--st-failed-ink); }
+.noteIcon svg { width:16px; height:16px; }
+.noteText { flex:1; min-width:0; display:flex; flex-direction:column; gap:1px; text-align:left; }
+.noteText strong { font-weight:600; color:var(--ui-text-primary); }
+.noteText > span { color:var(--ui-text-secondary); font-size:var(--ui-type-footnote); line-height:18px; }
+.noteText b { color:var(--ui-text-primary); font-weight:600; }
+.note > :last-child:not(.noteText) { flex:none; align-self:center; }
+
+.chunked { display:inline-flex; flex-wrap:wrap; column-gap:.5ch; font-family:var(--ui-font-mono); font-size:var(--ui-type-footnote); line-height:20px; color:var(--ui-text-secondary); font-variant-numeric:tabular-nums; }
+.chunked b { color:var(--ui-text-primary); font-weight:600; }
+
+.sectionHead { display:flex; align-items:center; justify-content:space-between; gap:8px; min-height:24px; padding:0 4px; color:var(--ui-text-secondary); font-size:var(--ui-type-footnote); font-weight:500; font-variant-numeric:tabular-nums; }
+@media (prefers-reduced-motion:reduce) { .ring::before { animation:none; } }

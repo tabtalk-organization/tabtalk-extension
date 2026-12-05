@@ -1,10 +1,11 @@
 'use client';
 
 import { useTranslations } from 'use-intl';
-import { useSyncExternalStore } from 'react';
+import { useSyncExternalStore, type KeyboardEvent } from 'react';
 import { Monitor, Moon, Sun } from 'lucide-react';
 import { Select } from '@tabtalk/ui/select';
-import { ValueSelect } from './setting-rows';
+import { Tooltip } from '@tabtalk/ui/tooltip';
+import s from './appearance.module.css';
 
 type Appearance = 'system' | 'light' | 'dark';
 const key = 'tabtalk:appearance';
@@ -27,14 +28,35 @@ function save(value: Appearance) {
   window.dispatchEvent(new Event(changed));
 }
 const glyphs = { system: Monitor, light: Sun, dark: Moon };
-/** Reads like the language row: the current value as quiet text with an up-down mark. Compact is the signed-out header's
-    bare glyph beside the globe; the glyph itself names the current choice. */
-export function AppearanceSetting({ compact = false }: { compact?: boolean }) {
+const order: Appearance[] = ['system', 'light', 'dark'];
+
+/**
+ * Three glyphs in one rail, the current one raised: one click picks and the choice stays in sight. Each glyph names itself in its tooltip
+ * and to screen readers; arrows, Home and End move the choice. Compact is the signed-out header's bare glyph beside the globe.
+ */
+export function AppearanceSetting({ compact = false, labelledBy }: { compact?: boolean; labelledBy?: string }) {
   const t = useTranslations();
   const appearance = useAppearance();
-  const options = [['system', t('extension.copy.browserDefault')], ['light', t('extension.copy.light')], ['dark', t('extension.copy.dark')]] as const;
-  const change = (event: { target: { value: string } }) => save(event.target.value as Appearance);
-  if (!compact) return <ValueSelect id="appearance" value={appearance} options={options} onChange={change} />;
-  const Glyph = glyphs[appearance];
-  return <span style={{ width: 40, flex: '0 0 40px' }}><Select variant="ghost" compact leading={<Glyph size={18} />} aria-label={t('extension.copy.appearance')} value={appearance} options={options.map(([value, label]) => ({ value, label }))} onChange={change} /></span>;
+  const names: Record<Appearance, string> = { system: t('extension.copy.browserDefault'), light: t('extension.copy.light'), dark: t('extension.copy.dark') };
+  if (compact) {
+    const Glyph = glyphs[appearance];
+    return <span style={{ width: 40, flex: '0 0 40px' }}><Select variant="ghost" compact leading={<Glyph size={18} />} aria-label={t('extension.copy.appearance')} value={appearance} options={order.map(value => ({ value, label: names[value] }))} onChange={event => save(event.target.value as Appearance)} /></span>;
+  }
+  function keys(event: KeyboardEvent<HTMLElement>) {
+    const index = order.indexOf(appearance);
+    const next = event.key === 'ArrowRight' || event.key === 'ArrowDown' ? index + 1 : event.key === 'ArrowLeft' || event.key === 'ArrowUp' ? index - 1 : event.key === 'Home' ? 0 : event.key === 'End' ? order.length - 1 : undefined;
+    if (next === undefined) return;
+    event.preventDefault();
+    const position = (next + order.length) % order.length;
+    save(order[position]!);
+    event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="radio"]')[position]?.focus();
+  }
+  return <span id="appearance" className={s.rail} role="radiogroup" aria-labelledby={labelledBy} aria-label={labelledBy ? undefined : t('extension.copy.appearance')} onKeyDown={keys}>
+    {order.map(value => {
+      const Glyph = glyphs[value];
+      return <Tooltip key={value} content={names[value]}>
+        <button type="button" role="radio" aria-checked={appearance === value} aria-label={names[value]} tabIndex={appearance === value ? 0 : -1} onClick={() => save(value)}><Glyph size={16} aria-hidden="true" /></button>
+      </Tooltip>;
+    })}
+  </span>;
 }

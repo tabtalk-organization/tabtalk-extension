@@ -9,9 +9,12 @@ import { Count, Roll } from '../ui/motion-details';
 import { Band, MarkLogo, WaitNote, useSlow } from '../ui/wait';
 import type { SignupPhase } from '../../../runtime/composition/runtime-state';
 import { useEffect, useLayoutEffect, useRef, useState, type ClipboardEvent, type KeyboardEvent, type ReactNode } from 'react';
-import { ArrowLeft, Check, Copy, Eye, Laptop, ShieldAlert, Users, WifiOff, X } from 'lucide-react';
+import { ArrowLeft, Check, ClipboardPaste, Copy, Eye, KeyRound, Laptop, ShieldAlert, Users, WifiOff, X } from 'lucide-react';
 import { useReducedMotion } from 'motion/react';
-import { avatarPath, type DefaultAvatarName } from '@tabtalk/shared/person-avatars';
+import { avatarPath, defaultAvatar, type DefaultAvatarName } from '@tabtalk/shared/person-avatars';
+import { shortAccountAddress } from '@tabtalk/shared/chain/account-address';
+import { Avatar } from '@tabtalk/ui/avatar';
+import { AvatarStrip, presetAvatarData } from './avatar-editor';
 import { Button } from '@tabtalk/ui/button';
 import { HelpTip } from '@tabtalk/ui/tooltip';
 import { Input, PinInput, Field } from '@tabtalk/ui/field';
@@ -50,7 +53,8 @@ function progress(c: TabtalkController): { steps: StepKey[]; index: number } | u
   return index === undefined ? undefined : { steps: ['stepPhrase', 'stepVerify', 'stepPassword', 'stepName'], index };
 }
 
-/** Segmented progress: one bar per step, with the current step named once beside it. */
+/** Segmented progress: one bar per step known so far, with the current step named once beside it. No "n of total": sign-in only
+    learns whether a name step follows after the PIN, so a count could promise the wrong length. */
 function Steps({ c }: { c: TabtalkController }) {
   const t = useTranslations();
   const state = progress(c);
@@ -63,24 +67,25 @@ function Steps({ c }: { c: TabtalkController }) {
         return <li key={step} data-state={status} aria-current={status === 'current' ? 'step' : undefined}><VisuallyHidden>{t(`extension.copy.${step}`)}</VisuallyHidden></li>;
       })}
     </ol>
-    <span className={o.progressLabel} aria-hidden="true">{t(`extension.copy.${current}`)}<b>{state.index + 1}/{state.steps.length}</b></span>
+    <span className={o.progressLabel} aria-hidden="true">{t(`extension.copy.${current}`)}</span>
   </div>;
 }
 
 /** Screen frame: progress, one heading that takes focus on arrival, content and actions pinned to the bottom. */
-function Step({ title, lead, help, hero, footer, children, onSubmit }: { title: ReactNode; lead?: string; help?: { label: string; content: string }; hero?: ReactNode; footer?: ReactNode; children?: ReactNode; onSubmit?: () => void }) {
+function Step({ title, lead, help, hero, footer, children, onSubmit, className }: { title: ReactNode; lead?: string; help?: { label: string; content: string }; hero?: ReactNode; footer?: ReactNode; children?: ReactNode; onSubmit?: () => void; className?: string }) {
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => { const root = heading.current?.closest('section'); if (heading.current?.checkVisibility() && !root?.contains(document.activeElement)) heading.current.focus({ preventScroll: true }); }, []);
   const body = <>
     {hero}
     <div className={o.intro}>
-      <h1 ref={heading} tabIndex={-1} data-step-heading>{title}</h1>
+      <h1 ref={heading} tabIndex={-1} data-step-heading>{title}{!lead && help && <HelpTip label={help.label} content={help.content} className={o.help} />}</h1>
       {lead && <div className={o.lead}>{lead}{help && <HelpTip label={help.label} content={help.content} className={o.help} />}</div>}
     </div>
     {children}
     {footer && <div className={o.footer}>{footer}</div>}
   </>;
-  return onSubmit ? <form className={o.step} onSubmit={event => { event.preventDefault(); onSubmit(); }}>{body}</form> : <div className={o.step}>{body}</div>;
+  const classes = className ? `${o.step} ${className}` : o.step;
+  return onSubmit ? <form className={classes} onSubmit={event => { event.preventDefault(); onSubmit(); }}>{body}</form> : <div className={classes}>{body}</div>;
 }
 
 const signupPhases: SignupPhase[] = ['seal', 'register', 'connect', 'wallet'];
@@ -226,17 +231,40 @@ function WelcomeArt() {
   </div>;
 }
 
-/** The heading arrives one character at a time, as on the landing page. */
+/** The heading arrives one character at a time, as on the landing page. Characters stay grouped by word, so a narrow line breaks
+    between words and never inside one; the spaces between groups stay ordinary break opportunities. */
 function Arriving({ text }: { text: string }) {
-  return <><VisuallyHidden>{text}</VisuallyHidden><span className={o.arriving} aria-hidden="true">{[...text].map((char, index) => <span key={index} style={{ ['--i' as string]: index }}>{char}</span>)}</span></>;
+  let index = 0;
+  return <><VisuallyHidden>{text}</VisuallyHidden><span className={o.arriving} aria-hidden="true">{text.split(/(\s+)/).map((part, at) => /^\s+$/.test(part) ? part
+    : <span key={at} className={o.arrivingWord}>{[...part].map(char => <span key={index} style={{ ['--i' as string]: index++ }}>{char}</span>)}</span>)}</span></>;
 }
 
+/** Why this device came back to the welcome screen, as the runtime reported it: the reason, what the phrase brings back, and any
+    runtime detail (signing out offline). It stays on the page and follows into the phrase step; it is never a toast. */
+function SignedOutNotice({ c }: { c: TabtalkController }) {
+  const t = useTranslations(), text = useText();
+  const reason = c.live.state.signedOut;
+  if (!reason) return null;
+  const detail = reason !== 'incomplete' && c.live.state.error ? text(c.live.state.error) : '';
+  return <div className={o.notice} role="status">
+    <KeyRound size={16} aria-hidden="true" />
+    <p><strong>{t(`extension.copy.signedOut_${reason}`)}</strong>{t('extension.copy.signedOutRestore')}{detail && <span>{detail}</span>}</p>
+  </div>;
+}
+
+/** First visit: the brand screen with Create account first. Back after the runtime signed this device out: the reason in a page
+    card and sign-in first, so a returning person never makes a second account by habit; Create stays as a quiet link. */
 function Welcome({ c }: { c: TabtalkController }) {
   const t = useTranslations();
-  return <Step title={<Arriving text={t('extension.copy.friendsAlongside')} />} lead={t('extension.copy.welcomeNote')} hero={<WelcomeArt />} footer={<>
-    <Button variant="primary" size="lg" loading={c.authBusy} loadingLabel={t('common.working')} onClick={() => void c.startCreate()}>{t('extension.copy.createAccount')}</Button>
+  const back = Boolean(c.live.state.signedOut);
+  const create = () => void c.startCreate();
+  return <Step className={o.welcome} title={back ? t('extension.copy.welcomeBack') : <Arriving text={t('extension.copy.friendsAlongside')} />} lead={back ? undefined : t('extension.copy.welcomeNote')} hero={<WelcomeArt />} footer={back ? <>
+    <Button variant="primary" size="lg" leadingIcon={<KeyRound size={16} />} onClick={() => c.go('restore')}>{t('extension.copy.haveAccount')}</Button>
+    <Button variant="quiet" loading={c.authBusy} loadingLabel={t('common.working')} className={o.createLink} onClick={create}>{t('extension.copy.createNewAccount')}</Button>
+  </> : <>
+    <Button variant="primary" size="lg" loading={c.authBusy} loadingLabel={t('common.working')} onClick={create}>{t('extension.copy.createAccount')}</Button>
     <Button size="lg" onClick={() => c.go('restore')}>{t('extension.copy.haveAccount')}</Button>
-  </>} />;
+  </>}>{back && <SignedOutNotice c={c} />}</Step>;
 }
 
 function NewPhrase({ c }: { c: TabtalkController }) {
@@ -392,14 +420,32 @@ function RestorePhrase({ c }: { c: TabtalkController }) {
     catch (cause) { setError(failureText(cause)); }
     finally { setRemoving(undefined); }
   }
+  /** The paste zone is a real field, so ⌘V / Ctrl+V lands without clipboard permission; typing there starts the first empty cell. */
+  function intoZone(value: string) {
+    const typed = value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+    if (!typed.length) return;
+    if (typed.length > 1) { edit(old => old.map((word, n) => typed[n] ?? word)); return; }
+    const at = Math.max(0, phrase.findIndex(word => !word));
+    edit(old => old.map((word, n) => n === at ? typed[0]! : word));
+    requestAnimationFrame(() => zone.current?.closest('form')?.querySelectorAll<HTMLInputElement>('[data-word-grid] input')[at]?.focus());
+  }
+  const zone = useRef<HTMLInputElement>(null);
   const action = unclaimed ? t('extension.copy.createWithPhrase') : t('extension.copy.signIn');
-  return <Step title={t('extension.copy.restoreTitle')} lead={t('extension.copy.restoreHint')} help={{ label: t('extension.copy.restorePasteHint'), content: t('extension.copy.restorePasteHint') }} onSubmit={() => void submit()} footer={<Button type="submit" variant="primary" size="lg" loading={c.authBusy} loadingLabel={unclaimed ? t('common.working') : t('extension.copy.signingIn')} disabled={!valid}><Roll k={action}>{action}</Roll></Button>}>
+  return <Step title={t('extension.copy.restoreTitle')} onSubmit={() => void submit()} footer={<Button type="submit" variant="primary" size="lg" loading={c.authBusy} loadingLabel={unclaimed ? t('common.working') : t('extension.copy.signingIn')} disabled={!valid}><Roll k={action}>{action}</Roll></Button>}>
+    <SignedOutNotice c={c} />
+    <label className={o.paste} data-disabled={c.authBusy || undefined}>
+      <span className={o.pasteIcon} aria-hidden="true"><ClipboardPaste size={16} /></span>
+      <strong>{t('extension.copy.pastePhrase')}</strong>
+      <kbd aria-hidden="true">{/Mac/i.test(navigator.userAgent) ? '⌘V' : 'Ctrl V'}</kbd>
+      <input ref={zone} className={o.pasteInput} aria-label={t('extension.copy.pastePhrase')} autoComplete="off" autoCapitalize="none" autoCorrect="off" spellCheck={false} autoFocus disabled={c.authBusy} value=""
+        onPaste={event => { event.preventDefault(); intoZone(event.clipboardData.getData('text')); }} onChange={event => intoZone(event.target.value)} />
+    </label>
     <div className={o.sheet}>
       <div className={o.sheetHead}>
         <span className={o.sheetCount} data-complete={valid || undefined}><b><Count value={filled} /></b> / 12</span>
         {phrase.some(Boolean) && !c.authBusy && <Button size="sm" variant="quiet" className={o.sheetClear} onClick={() => edit(() => Array(12).fill(''))}>{t('extension.copy.clearPhrase')}</Button>}
       </div>
-      <div className={o.wordGrid} data-word-grid>{phrase.map((word, index) => <WordInput key={index} number={index + 1} label={t('extension.dynamic.wordNumber', { number: index + 1 })} invalid={!possible(word)} autoFocus={index === 0} value={word} disabled={c.authBusy} onPaste={event => paste(index, event)} onValue={value => edit(old => old.map((item, n) => n === index ? value : item))} />)}</div>
+      <div className={o.wordGrid} data-word-grid>{phrase.map((word, index) => <WordInput key={index} number={index + 1} label={t('extension.dynamic.wordNumber', { number: index + 1 })} invalid={!possible(word)} value={word} disabled={c.authBusy} onPaste={event => paste(index, event)} onValue={value => edit(old => old.map((item, n) => n === index ? value : item))} />)}</div>
     </div>
     {unclaimed && <div className={o.warning} role="status"><ShieldAlert size={16} aria-hidden="true" /><p>{t('extension.copy.phraseNoAccount')}</p>
       <HelpTip label={t('extension.copy.phraseSafety')} content={t('extension.copy.importRisk')} className={o.help} />
@@ -428,7 +474,7 @@ function PasswordSetup({ c }: { c: TabtalkController }) {
     if (pin.length < PIN_LENGTH || c.authBusy) return;
     setError(''); try { await c.setPassword(pin); } catch (cause) { setError(failureText(cause)); }
   }
-  return <Step title={t('extension.copy.passwordTitle')} lead={t('extension.copy.passwordHint')} help={{ label: t('extension.copy.passwordHelpLabel'), content: t('extension.copy.passwordHelp') }} onSubmit={() => void submit()}
+  return <Step title={t('extension.copy.passwordTitle')} help={{ label: t('extension.copy.passwordHelpLabel'), content: `${t('extension.copy.passwordHint')}\n${t('extension.copy.passwordHelp')}` }} onSubmit={() => void submit()}
     footer={<Button type="submit" variant="primary" size="lg" loading={c.authBusy} loadingLabel={t('common.working')} disabled={pin.length < PIN_LENGTH}>{t(c.flow === 'restore' ? 'extension.copy.signIn' : 'extension.copy.createAccount')}</Button>}>
     <div className={o.pinBlock}>
       <PinInput outlined reveal aria-label={t('extension.copy.password')} aria-invalid={Boolean(error)} aria-describedby={error ? 'pin-error' : undefined} autoComplete="off" autoFocus value={pin} disabled={c.authBusy} onValueChange={value => { setPin(value); setError(''); }} />
@@ -437,25 +483,45 @@ function PasswordSetup({ c }: { c: TabtalkController }) {
   </Step>;
 }
 
+/** The last step shows the card teammates will see: the name updates as it is typed, and the face is the stable default for this
+    account until another preset is picked. Saving sends the name first; a picked face follows, and if only that fails the name stays
+    saved, setup continues and a notice says the avatar can be retried in Settings. */
 function Nickname({ c }: { c: TabtalkController }) {
   const t = useTranslations();
   const text = useText();
+  const accountId = c.data.self;
+  const initial = defaultAvatar(accountId) ?? avatarPath('robot');
   const [name, setName] = useState('');
+  const [face, setFace] = useState(initial);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<TextValue>('');
   const invalid = characterLength(name.trim()) > NICKNAME_LENGTH ? t('extension.copy.nicknameLimit') : '';
   async function submit() {
     if (busy || invalid || !name.trim()) return;
     setBusy(true); setError('');
+    const live = c.live;
     try {
-      await c.live.command('profile', { name: name.trim() });
-      if (c.data.pendingInvite) c.openInvitation();
-      else c.go('chat');
-    } catch (cause) { setError(failureText(cause, 'extension.copy.profileSaveFailed')); }
-    finally { setBusy(false); }
+      await live.command('profile', { name: name.trim() });
+    } catch (cause) { setError(failureText(cause, 'extension.copy.profileSaveFailed')); setBusy(false); return; }
+    if (face !== initial) {
+      try { await live.command('avatar', { accountId, data: await presetAvatarData(face) }); }
+      catch { c.setNotice(uiMessage('extension.copy.avatarRetryLater')); }
+    }
+    setBusy(false);
+    if (c.data.pendingInvite) c.openInvitation();
+    else c.go('chat');
   }
-  return <Step title={t('extension.copy.yourNameTitle')} onSubmit={() => void submit()} footer={<Button type="submit" variant="primary" size="lg" loading={busy} loadingLabel={t('common.working')} disabled={!name.trim() || Boolean(invalid)}>{t('extension.copy.finishSetup')}</Button>}>
+  const shown = name.trim() || t('extension.copy.namePreview');
+  return <Step title={t('extension.copy.seenAsTitle')} onSubmit={() => void submit()} footer={<Button type="submit" variant="primary" size="lg" loading={busy} loadingLabel={t('common.working')} disabled={!name.trim() || Boolean(invalid)}>{t('extension.copy.finishSetup')}</Button>}>
+    <div className={o.card} aria-hidden="true">
+      <Avatar name={shown} fallbackLabel={shown} src={face} shape="circle" className={o.cardFace} />
+      <span className={o.cardText}><strong data-empty={!name.trim() || undefined}>{shown}</strong>{c.me.walletAddress && <small>{shortAccountAddress(c.me.walletAddress)}</small>}</span>
+    </div>
     <Field label={t('extension.copy.nickname')} error={invalid}>{props => <Input {...props} required autoFocus placeholder={t('extension.copy.yourName')} value={name} disabled={busy} onChange={event => { setName(event.target.value); setError(''); }} />}</Field>
+    <div className={o.faces}>
+      <span className={o.facesLabel}>{t('extension.copy.avatar')}</span>
+      <AvatarStrip value={face} disabled={busy} onChange={setFace} />
+    </div>
     {error && <p className={edge.error} role="alert">{text(error)}</p>}
   </Step>;
 }

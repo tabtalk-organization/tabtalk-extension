@@ -24,6 +24,7 @@ import { ReactionStage } from '../annotations/reaction-picker';
 import { useChatTimeline } from './use-chat-timeline';
 import { trailView } from './chat-reading';
 import { FloatingDate } from './floating-date';
+import { dayKey, dayLabel } from './day-label';
 import { SendFlightContext, SendFlights, captureComposer } from './send-flight';
 import { clearSearchMarks, setSearchMarks, textRanges } from './text-highlights';
 import { personFor } from '../../../domain/account/model';
@@ -39,13 +40,6 @@ function continues(previous: Message | undefined, message: Message) {
   if (!previous || previous.author !== message.author || message.call) return false;
   return previous.timestamp === undefined || message.timestamp === undefined || message.timestamp - previous.timestamp < groupWindow;
 }
-function dayKey(timestamp?: number) { return timestamp === undefined ? '' : new Date(timestamp).toDateString(); }
-function dayLabel(timestamp: number, locale: string, today: string) {
-  const date = new Date(timestamp);
-  if (date.toDateString() === new Date().toDateString()) return today;
-  return new Intl.DateTimeFormat(locale, { month: 'long', day: 'numeric', weekday: 'short', ...(date.getFullYear() === new Date().getFullYear() ? {} : { year: 'numeric' }) }).format(date);
-}
-
 /**
  * The team conversation. `originLabel` names the screen a jump came from (search, shared items) when the first return
  * stop leads back there through `onReturn`; `searchQuery` marks that search's hits while reading from a result.
@@ -167,7 +161,7 @@ export function Chat({ c, jumpId, clearJump, originLabel, onReturn, searchQuery,
     // A row without a time yet (a pending send) stays in the day it is written into instead of opening another one.
     const key = timestamp === undefined ? days.at(-1)?.key ?? 'undated' : dayKey(timestamp);
     if (days.at(-1)?.key !== key) {
-      days.push({ key, label: timestamp === undefined ? t('extension.copy.today') : dayLabel(timestamp, locale, t('extension.copy.today')), items: [] });
+      days.push({ key, label: timestamp === undefined ? t('extension.copy.today') : dayLabel(timestamp, locale, { today: t('extension.copy.today') }), items: [] });
       previous = undefined;
     }
     const day = days[days.length - 1]!;

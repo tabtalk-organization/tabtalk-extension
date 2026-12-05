@@ -6,14 +6,13 @@ import { pageScopeUrl } from '../../../domain/annotations/social';
 import { normalizeSiteHost } from '../../../domain/assets/site-host';
 import { captureSocialUi } from '../annotations/social-state';
 import { currentPage } from '../viewing/current-page';
-import { SettingGroup } from '../settings/setting-rows';
-import { SiteLogo } from '../assets/site-logo';
+import { SiteFace } from '../assets/site-logo';
 import { siteAt, siteOf, type Site } from '../settings/site-catalog';
 import { Action, Token } from '../ui/primitives';
 import { EmptyState } from '../ui/empty-state';
 import type { Viewing } from '../../../domain/assets/model';
 import type { TabtalkController } from '../app/use-tabtalk';
-import s from '../app/pages.module.css';
+import f from './favorites.module.css';
 import { tokenLabel } from '../assets/token-name';
 
 const LIMIT = 200;
@@ -36,8 +35,18 @@ function toggleFavoriteSite(c: TabtalkController, host: string) {
   void c.setFavorites(old => ({ ...old, sites: saved ? old.sites.filter(item => item !== host) : [host, ...old.sites] })).catch(error => c.setNotice(errorMessage(error)));
 }
 
-/** Favorites: whole websites and single pages, for this account on this device. The open tab can be saved from the top;
- * empty groups stay hidden and an empty list shows one centred state. */
+/** Save / Saved: a toggle that says its state in words, the star filled once saved. */
+function SaveToggle({ on, onClick }: { on: boolean; onClick: () => void }) {
+  const t = useTranslations();
+  return <button type="button" className={f.toggle} aria-pressed={on} onClick={onClick}><Star size={14} aria-hidden="true" />{on ? t('extension.web.saved') : t('extension.web.save')}</button>;
+}
+
+/**
+ * Favorites: whole websites and single pages, for this account on this device. "Current tab" on top offers the open tab's page and its site,
+ * each with a Save toggle; while nothing is saved, one line under it says where saves go and that they stay on this device. Saved sites, then
+ * saved pages, follow in one row language — a 32px icon, the name over its address (opening it), × to remove — under a section title with the
+ * count; an empty group is not shown.
+ */
 export function Favorites({ c }: { c: TabtalkController }) {
   const t = useTranslations();
   const view = currentPage(c);
@@ -47,29 +56,34 @@ export function Favorites({ c }: { c: TabtalkController }) {
   const siteSaved = Boolean(host && c.favorites.sites.includes(host));
   const open = (url: string) => { const session = captureSocialUi(); void c.live.openPage(url).catch(error => { if (session.current()) c.setNotice(errorMessage(error)); }); };
   const sites = c.favorites.sites.map(domain => siteOf(c, domain));
-  const star = (on: boolean) => <Star size={16} className={on ? s.starOn : s.star} aria-hidden="true" />;
-  return <div className={s.page} data-fill>
-    {view && site && <div className={s.card}>
-      <button type="button" className={s.row} aria-pressed={pageSaved} onClick={() => toggleFavoritePage(c, view)}>
-        <Token view={view} size="sm" /><span className={s.text}><strong>{tokenLabel(view, t, c)}</strong><small>{t('extension.web.thisPage')}</small></span>{star(pageSaved)}
-      </button>
-      <button type="button" className={s.row} aria-pressed={siteSaved} onClick={() => toggleFavoriteSite(c, site.domain)}>
-        <SiteLogo site={site} size="sm" /><span className={s.text}><strong>{site.name}</strong><small>{t('extension.web.thisSite')}</small></span>{star(siteSaved)}
-      </button>
-    </div>}
-    {sites.length > 0 && <SettingGroup title={t('extension.center.sites')} aside={sites.length}>
-      <div className={s.options}><div className={s.grid}>{sites.map(item => <div key={item.domain} className={s.favorite}>
-        <SiteLogo site={item} size="sm" /><a className={s.siteName} href={`https://${item.domain}/`} onClick={event => { event.preventDefault(); open(`https://${item.domain}/`); }}>{item.name}</a>
-        <Action label={t('extension.web.unsave', { name: item.name })} onClick={() => toggleFavoriteSite(c, item.domain)}><X size={13} /></Action>
-      </div>)}</div></div>
-    </SettingGroup>}
-    {c.favorites.pages.length > 0 && <SettingGroup title={t('extension.web.pages')} aside={c.favorites.pages.length}>
-      {c.favorites.pages.map(item => <div key={item.url} className={s.row}>
-        <SiteLogo site={siteAt(c, item.url)} size="sm" />
-        <button type="button" className={s.rowLink} onClick={() => open(item.url)}><strong>{item.title}</strong><small>{new URL(item.url).hostname}</small></button>
+  const pages = c.favorites.pages;
+  const empty = !sites.length && !pages.length;
+  const tab = view && site ? { view, site } : undefined;
+  return <div className={f.page} data-fill={empty && !tab ? '' : undefined}>
+    {tab && <section className={f.group} aria-labelledby="favorites-tab">
+      <h3 id="favorites-tab" className={f.title}>{t('extension.web.currentTab')}</h3>
+      <div className={f.card}>
+        <div className={f.row}><span className={f.token}><Token view={tab.view} size="sm" /></span><span className={f.text}><strong>{tokenLabel(tab.view, t, c)}</strong><small>{t('extension.web.pageScope')}</small></span><SaveToggle on={pageSaved} onClick={() => toggleFavoritePage(c, tab.view)} /></div>
+        <div className={f.row}><SiteFace site={tab.site} className={f.face} /><span className={f.text}><strong>{tab.site.name}</strong><small>{t('extension.web.siteScope')}</small></span><SaveToggle on={siteSaved} onClick={() => toggleFavoriteSite(c, tab.site.domain)} /></div>
+      </div>
+      {empty && <p className={f.hint}>{t('extension.web.favoritesHint')}</p>}
+    </section>}
+    {empty && !tab && <EmptyState icon={<Star />} title={t('extension.web.favoritesHint')} />}
+    {sites.length > 0 && <section className={f.group} aria-labelledby="favorites-sites">
+      <h3 id="favorites-sites" className={f.title}>{t('extension.center.sites')}<small>{sites.length}</small></h3>
+      <div className={f.card}>{sites.map(item => <div key={item.domain} className={f.row}>
+        <SiteFace site={item} className={f.face} />
+        <button type="button" className={f.open} onClick={() => open(`https://${item.domain}/`)}><strong>{item.name}</strong><small>{item.domain}</small></button>
+        <Action label={t('extension.web.unsave', { name: item.name })} onClick={() => toggleFavoriteSite(c, item.domain)}><X size={14} /></Action>
+      </div>)}</div>
+    </section>}
+    {pages.length > 0 && <section className={f.group} aria-labelledby="favorites-pages">
+      <h3 id="favorites-pages" className={f.title}>{t('extension.web.pages')}<small>{pages.length}</small></h3>
+      <div className={f.card}>{pages.map(item => <div key={item.url} className={f.row}>
+        <SiteFace site={siteAt(c, item.url)} className={f.face} />
+        <button type="button" className={f.open} onClick={() => open(item.url)}><strong>{item.title}</strong><small>{new URL(item.url).hostname}</small></button>
         <Action label={t('extension.web.unsave', { name: item.title })} onClick={() => toggleFavoritePage(c, { url: item.url, name: item.title })}><X size={14} /></Action>
-      </div>)}
-    </SettingGroup>}
-    {!sites.length && !c.favorites.pages.length && <EmptyState icon={<Star />} title={t('extension.web.noFavorites')} />}
+      </div>)}</div>
+    </section>}
   </div>;
 }

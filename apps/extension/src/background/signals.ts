@@ -16,7 +16,7 @@ const settingsKey = (accountId: string) => `tabtalk:signal-settings:${accountId}
 export const CHART_BRIDGE_FILE = '/chart-bridge.js';
 /** Shared drawings's toolbar entry and its panel, drawn by the page while the feature is on. */
 const CHART_LABELS = ['toolbar', 'sync', 'syncOn', 'syncOff', 'mark', 'markNote', 'members', 'search', 'show', 'hide', 'hideAll', 'showAll', 'unsynced', 'failed', 'guide', 'guideOff'];
-const LABELS = ['attention', 'danger', 'question', 'help', 'agree', 'disagree', 'watch', 'together', 'locate', 'failed', 'emote', ...signalEmotes.map(emote => `emote_${emote}`)];
+const LABELS = ['attention', 'danger', 'question', 'help', 'agree', 'disagree', 'watch', 'together', 'go', 'failed', 'emote', ...signalEmotes.map(emote => `emote_${emote}`)];
 
 /**
  * signal on pages: settings (local to each account in this browser), each page's `signal-config`, and sending and receiving.

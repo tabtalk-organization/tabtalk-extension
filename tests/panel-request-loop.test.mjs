@@ -15,7 +15,7 @@ const bundle = await rolldown({
     resolveId(source, importer) {
       if (source === 'fixture') return source;
       if (importer?.endsWith('/core.ts') && ['../account/session-lifecycle', '../media/cache', '../viewing/sharing', '../chat/timeline', '../chat/sending', '../annotations/interactions', './dispatch', '../annotations/signal-service', '../storage/storage', './config'].includes(source)) return 'fixture:services.js';
-      if (importer?.endsWith('/hot.tsx') && !['react', 'react/jsx-runtime', './rooms', '../../../runtime/rooms/token-sites', '@tabtalk/design/motion'].includes(source)) return `fixture:${source}.js`;
+      if (importer?.endsWith('/hot.tsx') && !['react', 'react/jsx-runtime', './rooms', '../../../runtime/rooms/token-sites', '@tabtalk/design/motion', '@tabtalk/shared/rules/rooms'].includes(source)) return `fixture:${source}.js`;
     },
     load(id) {
       if (id === 'fixture') return `export { Hot } from './apps/extension/src/features/tabtalk/rooms/hot.tsx'; export { usePanelNavigation } from './apps/extension/src/features/tabtalk/app/use-panel-navigation.ts'; export { RoomService } from './apps/extension/src/runtime/rooms/rooms.ts'; export { Api } from './apps/extension/src/runtime/transport/api.ts'; export { applyPatch } from './apps/extension/src/runtime/transport/state-patch.ts'; export { createPatchSliceCache, diffState } from './apps/extension/src/runtime/transport/state-diff.ts'; export { TabtalkService } from './apps/extension/src/runtime/composition/core.ts';`;

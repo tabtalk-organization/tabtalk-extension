@@ -1,26 +1,5 @@
 .page { display:flex; flex-direction:column; gap:16px; min-height:100%; padding:0 0 12px; }
 .sheetContent { min-height:0; padding:20px 16px 16px; }
-.recovery { display:flex; flex-direction:column; gap:8px; }
-.recovery > header { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:0 4px; }
-.recovery > header h2 { margin:0; color:var(--ui-text-secondary); font-size:var(--ui-type-footnote); font-weight:500; }
-.recoveryItem { display:flex; flex-direction:column; gap:6px; padding:14px 16px; border-radius:var(--ui-radius-l); corner-shape:var(--ui-corner-shape); background:var(--ui-control-surface); }
-.recoveryItem > time { color:var(--ui-text-secondary); font-size:var(--ui-type-footnote); }
-.recoveryItem > .mono { margin:0; color:var(--ui-text-secondary); }
-.recoveryHead { display:flex; align-items:baseline; justify-content:space-between; gap:12px; font-size:var(--ui-type-body); }
-.recoveryHead > span { color:var(--ui-text-secondary); font-size:var(--ui-type-footnote); }
-.recoveryAmount { font-size:var(--ui-type-title); font-weight:600; font-variant-numeric:tabular-nums; }
-.recoveryActions { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:8px; margin-top:4px; }
-.pendingRow { display:flex; align-items:center; gap:10px; width:100%; min-height:48px; padding:0 16px; border:0; border-radius:var(--ui-radius-l); corner-shape:var(--ui-corner-shape); background:var(--ui-accent-soft); color:var(--ui-text-primary); font:inherit; font-size:var(--ui-type-body); font-weight:500; text-align:left; cursor:pointer; transition:background-color .18s; }
-.pendingRow > span + span { flex:1; }
-.pendingRow > svg { color:var(--ui-text-secondary); }
-.pendingRow:hover { background:var(--ui-control-hover); }
-.balance { position:relative; display:flex; flex-direction:column; align-items:center; gap:6px; padding:12px 32px 4px; text-align:center; }
-.balance > span { margin-top:4px; color:var(--ui-text-secondary); font-size:var(--ui-type-footnote); }
-.balance > strong { overflow-wrap:anywhere; font-size:var(--ui-type-page-s); font-weight:600; text-align:center; font-variant-numeric:tabular-nums; }
-.balance small { font-size:var(--ui-type-body); font-weight:500; }
-.icon { position:absolute; top:16px; right:0; }
-.actions { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
-.actions > button { width:100%; }
 .empty { display:flex; align-items:center; justify-content:center; flex-direction:column; gap:12px; padding:32px 8px; min-height:160px; color:var(--ui-text-secondary); font-size:var(--ui-type-callout); text-align:center; }
 .bottom { position:sticky; bottom:0; display:flex; flex-direction:column; gap:12px; margin-top:auto; padding:16px 0 0; background:var(--ui-canvas); }
 .bottom > button { width:100%; }
@@ -28,10 +7,9 @@
 .note { color:var(--ui-text-secondary); font-size:var(--ui-type-footnote); margin:0; }
 .opened { padding:12px; font-weight:400; }
 .receive { display:flex; flex-direction:column; align-items:stretch; gap:16px; padding:8px 0; }
-.receive h2 { font-size:var(--ui-type-title); font-weight:600; text-align:center; }
 .qr { --qr-paper:#fff; padding:8px; border-radius:var(--ui-radius-l); corner-shape:var(--ui-corner-shape); background:var(--qr-paper); }
 .qr svg { display:block; max-width:100%; height:auto; }
-.fullAddress { margin:0; font:400 var(--ui-type-footnote)/20px var(--ui-font-mono); color:var(--ui-text-secondary); word-break:break-all; text-wrap:balance; text-align:center; }
+.fullAddress { justify-content:center; max-width:30ch; text-align:center; }
 .segment { display:flex; padding:3px; gap:3px; border-radius:var(--ui-radius-m); corner-shape:var(--ui-corner-shape); background:var(--ui-control-surface); }
 .segment button { flex:1; min-width:0; min-height:34px; padding:6px; border:0; border-radius:calc(var(--ui-radius-m) - 3px); corner-shape:var(--ui-corner-shape); background:transparent; color:var(--ui-text-secondary); font:inherit; font-size:var(--ui-type-callout); cursor:pointer; transition:background-color .18s,color .18s; }
 .segment button:is([aria-pressed=true],[aria-checked=true]) { background:var(--ui-canvas); color:var(--ui-text-primary); }
@@ -52,33 +30,32 @@
 /* A failed transfer or share: a small red cross, the mirror of the green check. */
 .failGlyph { display:inline-grid; place-items:center; flex:none; width:14px; height:14px; border-radius:50%; background:var(--ui-ink-error); color:var(--ui-canvas); }
 .failGlyph svg { width:9px; height:9px; stroke-width:3.4; }
-.offline { display:flex; align-items:center; gap:8px; min-height:44px; padding:0 6px 0 14px; border-radius:var(--ui-radius-l); corner-shape:var(--ui-corner-shape); background:var(--ui-control-surface); color:var(--ui-text-secondary); font-size:var(--ui-type-callout); }
-.offline > span { flex:1; min-width:0; color:var(--ui-text-primary); }
-/* Loading skeleton: the shapes of the balance block and the tiles, with one slow band of light across them. */
+/* Loading skeleton: the shapes of the balance block, the actions and three record rows, with one slow band of light across them. */
 .skeleton { display:block; border-radius:var(--ui-radius-xs); corner-shape:var(--ui-corner-shape); background:linear-gradient(90deg, var(--ui-control-surface) 0 40%, var(--ui-control-recess) 50%, var(--ui-control-surface) 60% 100%); background-size:300% 100%; animation:skeleton 1.6s cubic-bezier(.45,0,.55,1) infinite; }
-.skeleton[data-shape=token] { width:54px; height:54px; border-radius:50%; }
-.skeleton[data-shape=label] { width:40px; height:12px; margin-top:6px; }
-.skeleton[data-shape=amount] { width:136px; height:32px; margin-block:4px; }
+.skeleton[data-shape=label] { width:96px; height:20px; }
+.skeleton[data-shape=amount] { width:160px; height:38px; }
+.skeleton[data-shape=action] { height:44px; border-radius:var(--ui-radius-m); corner-shape:var(--ui-corner-shape); }
+.skeleton[data-shape=line] { height:56px; border-radius:0; }
+.skeletonLines { display:flex; flex-direction:column; gap:1px; border-radius:var(--ui-radius-l); corner-shape:var(--ui-corner-shape); overflow:hidden; }
 .skeleton[data-shape=chip] { width:112px; height:24px; border-radius:var(--ui-radius-pill); }
-.skeleton[data-shape=tile] { height:64px; border-radius:var(--ui-radius-l); corner-shape:var(--ui-corner-shape); }
 @keyframes skeleton { from { background-position:100% 0; } to { background-position:0 0; } }
 @media (prefers-reduced-motion:reduce) { .skeleton { animation:none; } }
+.transferFoot > span[data-tone] { height:18px; padding:0 7px; }
+/* A transfer between two teammates as a timeline hint: coin, "Robin sent Leo 12 TABS", then its state glyph. */
+.hintBody { cursor:default; }
+.hintBody [data-token-size] { --token-size:16px; flex:none; }
+.hintName { color:var(--ui-text-primary); font-weight:600; }
+.hintBody small { font-size:inherit; }
+.hintDone { flex:none; width:13px; height:13px; color:var(--ui-ink-success); }
 .levelEvent { padding:8px; margin:0; text-align:center; color:var(--ui-text-secondary); font-size:var(--ui-type-footnote); }
 /* The small envelope takes a signal mark's 18px slot, so claim notes and signal hints line up the same way. */
 .claimArt { display:inline-flex; justify-content:center; flex:none; width:18px; }
 @media(prefers-reduced-motion:reduce) { .segment button { transition:none; } }
 
-/* Wallet home: the balance with its address, two equal tiles. */
-.addressChip { display:inline-flex; align-items:center; gap:6px; min-width:0; max-width:100%; height:28px; margin-top:4px; padding:0 10px; border:0; border-radius:var(--ui-radius-pill); background:var(--ui-control-surface); color:var(--ui-text-secondary); font:500 var(--ui-type-footnote)/16px var(--ui-font-mono); cursor:pointer; transition:background-color .18s, color .18s; }
+.addressChip { display:inline-flex; align-items:center; gap:6px; min-width:0; max-width:100%; height:28px; padding:0 10px; border:0; border-radius:var(--ui-radius-pill); background:var(--ui-control-surface); color:var(--ui-text-secondary); font:500 var(--ui-type-footnote)/16px var(--ui-font-mono); cursor:pointer; transition:background-color .18s, color .18s; }
 .addressChip:hover { background:var(--ui-control-hover); color:var(--ui-text-primary); }
 .addressChip[data-copied] { color:var(--ui-ink-success); }
 .addressChip svg { flex:none; width:13px; height:13px; }
-.tiles { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
-.tile { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px; height:64px; padding:0 4px; border:0; border-radius:var(--ui-radius-l); corner-shape:var(--ui-corner-shape); background:var(--ui-control-surface); color:var(--ui-text-primary); font:inherit; font-size:var(--ui-type-footnote); font-weight:500; cursor:pointer; transition:background-color .18s; }
-.tile svg { width:20px; height:20px; stroke-width:1.8; }
-.tile:hover:not(:disabled) { background:var(--ui-control-hover); }
-.tile:active:not(:disabled) { background:var(--ui-control-recess); }
-.tile:disabled { opacity:.4; cursor:default; }
 
 /* Receive: the code on paper with the brand in its middle, the network it accepts, the full address. */
 .qrCard { display:flex; flex-direction:column; align-items:center; gap:12px; padding:20px 16px 16px; border-radius:var(--ui-radius-l); corner-shape:var(--ui-corner-shape); background:var(--ui-control-surface); }
@@ -116,8 +93,8 @@
 .lineText small { font-size:var(--ui-type-footnote); line-height:18px; color:var(--ui-text-secondary); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .lineEnd { flex:none; font-size:var(--ui-type-body); font-weight:600; font-variant-numeric:tabular-nums; }
 .lineEnd small { font-weight:500; }
-.addressChip:focus-visible, .tile:focus-visible, .copyMini:focus-visible, .line:focus-visible { outline:var(--ui-focus-width) solid var(--ui-text-secondary); outline-offset:var(--ui-focus-offset); }
-@media (prefers-reduced-motion:reduce) { .addressChip, .tile, .line { transition:none; } }
+.addressChip:focus-visible, .copyMini:focus-visible, .line:focus-visible, .op:focus-visible, .copyValue:focus-visible, .sectionLink:focus-visible { outline:var(--ui-focus-width) solid var(--ui-text-secondary); outline-offset:var(--ui-focus-offset); }
+@media (prefers-reduced-motion:reduce) { .addressChip, .line, .op, .copyValue { transition:none; } }
 
 /* tip */
 .tipSheet { gap:16px; }
@@ -125,13 +102,96 @@
 .tipQuote > span { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .tipChips { display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:8px; }
 .tipChips button { display:flex; flex-direction:column; align-items:center; justify-content:center; height:56px; padding:0; border:0; border-radius:var(--ui-radius-l); corner-shape:var(--ui-corner-shape); background:var(--ui-control-surface); color:var(--ui-text-primary); font:inherit; cursor:pointer; transition:background-color .18s, color .18s; }
-.tipChips button:hover { background:var(--ui-control-hover); }
+.tipChips button:hover:not(:disabled) { background:var(--ui-control-hover); }
+/* The chosen amount reads as selected (neutral surface and ring), not as an on state. */
+.tipChips button[aria-checked=true] { background:var(--ui-selected-surface); box-shadow:inset 0 0 0 1.5px var(--ui-selected-ring); }
+.tipChips button:disabled { opacity:.4; cursor:default; }
 .tipChips b { font-size:var(--ui-type-headline); font-weight:600; line-height:20px; font-variant-numeric:tabular-nums; }
-.tipChips small { color:var(--ui-text-secondary); font-size:var(--ui-type-caption); line-height:14px; }
-.tipChips button[aria-checked=true] { background:var(--ui-accent-soft); color:var(--ui-ink-accent); }
-.tipChips button[aria-checked=true] small { color:inherit; }
 .tipCustom { display:flex; align-items:baseline; gap:6px; overflow:hidden; padding:0 16px; border-radius:var(--ui-radius-l); corner-shape:var(--ui-corner-shape); background:var(--ui-control-surface); }
 .tipCustom input { flex:1; min-width:0; height:56px; border:0; outline:0; background:transparent; color:var(--ui-text-primary); font:inherit; font-size:var(--ui-type-title); font-weight:600; font-variant-numeric:tabular-nums; }
 .tipCustom span { color:var(--ui-text-secondary); font-size:var(--ui-type-footnote); }
 .tipCustom:has(input:focus-visible) { background:var(--ui-control-hover); }
-.contract { display:inline-flex; align-items:center; gap:2px; min-width:0; }
+
+/* Wallet home: the balance with its label, hide and settings; the two actions; then what is in progress and the latest records. */
+.overview { display:flex; flex-direction:column; gap:6px; padding:4px 4px 0; }
+.overviewHead { display:flex; align-items:center; gap:8px; min-height:32px; color:var(--ui-text-secondary); font-size:var(--ui-type-footnote); }
+.overviewHead > span:nth-child(2) { flex:1; min-width:0; }
+.amount { overflow-wrap:anywhere; font-size:var(--ui-type-page-s); line-height:38px; font-weight:600; letter-spacing:-.02em; font-variant-numeric:tabular-nums; }
+.amount small { margin-left:2px; font-size:var(--ui-type-headline); font-weight:600; letter-spacing:0; color:var(--ui-text-secondary); }
+.amount[data-stale] { color:var(--ui-text-secondary); }
+.overviewFoot { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
+.actions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+.actions > button { width:100%; }
+.recent, .progress, .day { display:flex; flex-direction:column; gap:8px; }
+.sectionLink { display:inline-flex; align-items:center; gap:2px; min-height:24px; padding:0 2px; border:0; border-radius:var(--ui-radius-xs); corner-shape:var(--ui-corner-shape); background:none; color:var(--ui-text-secondary); font:inherit; cursor:pointer; }
+.sectionLink:hover { color:var(--ui-text-primary); }
+.recentEmpty { margin:0; padding:12px 4px; color:var(--ui-text-secondary); font-size:var(--ui-type-callout); }
+
+/* One operation in progress: kind and amount, to whom, a status pill; then one sentence and one action. The tone tints the card. */
+.op { display:flex; flex-direction:column; gap:10px; width:100%; padding:14px; border:0; border-radius:var(--ui-radius-l); corner-shape:var(--ui-corner-shape); background:var(--st-pending-soft); color:var(--ui-text-primary); font:inherit; text-align:left; transition:background-color .18s; }
+button.op { cursor:pointer; }
+.op[data-tone=unknown] { background:var(--st-unknown-soft); }
+.op[data-tone=failed] { background:var(--st-failed-soft); }
+.op[data-tone=done], .op[data-tone=closed] { background:var(--ui-control-surface); }
+.opHead { display:flex; align-items:center; gap:10px; min-width:0; }
+.opText { flex:1; min-width:0; display:flex; flex-direction:column; }
+.opText strong { overflow:hidden; font-size:var(--ui-type-body); line-height:20px; font-weight:600; font-variant-numeric:tabular-nums; text-overflow:ellipsis; white-space:nowrap; }
+.opText strong small { font-size:inherit; font-weight:inherit; }
+.opText small { overflow:hidden; font-size:var(--ui-type-footnote); line-height:17px; color:var(--ui-text-secondary); text-overflow:ellipsis; white-space:nowrap; }
+.opTrack { display:flex; align-items:center; gap:8px; color:var(--ui-text-secondary); font-size:var(--ui-type-footnote); }
+.opStage { flex:1; min-width:0; }
+.opLine { margin:0; color:var(--ui-text-secondary); font-size:var(--ui-type-footnote); line-height:18px; }
+.opLine b { color:var(--ui-text-primary); font-weight:600; }
+.opFoot { display:flex; flex-wrap:wrap; align-items:flex-start; justify-content:space-between; gap:8px; }
+.opFoot > button { margin-left:auto; }
+/* Three short bars: the stages a settling payment has passed, the current one half filled. */
+.mini { display:flex; gap:4px; }
+.mini i { width:18px; height:3px; border-radius:2px; background:var(--ui-control-recess); }
+.mini i[data-state=done] { background:var(--ui-accent); }
+.mini i[data-state=current] { background:linear-gradient(90deg, var(--ui-accent) 50%, var(--ui-control-recess) 50%); }
+.disclosure { min-width:0; color:var(--ui-text-secondary); font-size:var(--ui-type-footnote); }
+.disclosure summary { display:inline-flex; align-items:center; min-height:32px; list-style:none; color:var(--ui-text-secondary); font-weight:500; cursor:pointer; }
+.disclosure summary::-webkit-details-marker { display:none; }
+.disclosure summary:hover { color:var(--ui-text-primary); }
+.disclosure[open] { flex-basis:100%; }
+.disclosure > p { margin:4px 0 0; line-height:18px; }
+.opFacts { display:flex; flex-direction:column; gap:6px; margin:4px 0 0; }
+.opFacts > div { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.opFacts > [data-stack] { flex-direction:column; align-items:flex-start; gap:2px; }
+.opFacts dt { color:var(--ui-text-secondary); }
+.opFacts dd { min-width:0; margin:0; }
+.copyValue { display:inline-flex; align-items:center; gap:6px; min-height:28px; padding:0 6px; border:0; border-radius:var(--ui-radius-pill); background:transparent; color:var(--ui-text-primary); font:inherit; cursor:pointer; transition:background-color .18s, color .18s; }
+.copyValue:hover { background:var(--ui-control-hover); }
+.copyValue svg { width:13px; height:13px; }
+.copyValue[data-copied] { color:var(--ui-ink-success); }
+.copiedText { display:inline-flex; align-items:center; gap:3px; font-size:var(--ui-type-footnote); }
+
+/* Unlock: a lock, a title, one line and the six cells; the longer explanation folds away. */
+.unlock { display:flex; flex-direction:column; align-items:center; gap:14px; padding:32px 0 12px; text-align:center; }
+.unlock > h2 { margin:0; font-size:var(--ui-type-title); line-height:24px; font-weight:600; }
+.unlock > [data-slot=pin-input] { width:100%; }
+.unlockGlyph { display:grid; place-items:center; width:48px; height:48px; border-radius:50%; background:var(--ui-control-surface); color:var(--ui-text-primary); }
+.unlockGlyph svg { width:22px; height:22px; }
+.unlock .disclosure { max-width:320px; }
+
+/* Receive: an optional amount the code carries. */
+.receiveAmount { display:flex; align-items:center; gap:10px; min-height:52px; padding:0 8px 0 14px; border-radius:var(--ui-radius-l); corner-shape:var(--ui-corner-shape); background:var(--ui-control-surface); cursor:text; }
+.receiveAmount > span:first-child { flex:none; color:var(--ui-text-secondary); font-size:var(--ui-type-callout); }
+.receiveAmount input { flex:1; min-width:0; padding:0; border:0; outline:none; background:none; color:var(--ui-text-primary); font:600 var(--ui-type-headline)/22px var(--ui-font-sans); text-align:right; font-variant-numeric:tabular-nums; }
+.receiveAmount input::placeholder { color:var(--ui-ink-muted); }
+.receiveAmount:focus-within { box-shadow:inset 0 0 0 var(--ui-focus-width) var(--ui-text-secondary); }
+.receiveAmount[data-error] { box-shadow:inset 0 0 0 var(--ui-focus-width) var(--ui-ink-error); }
+.unitPill { flex:none; display:inline-flex; align-items:center; height:30px; padding:0 10px; border-radius:var(--ui-radius-pill); background:var(--ui-canvas); font-size:var(--ui-type-callout); font-weight:600; }
+
+/* Tip: the unit once in the label, the balance beside it, the facts under the button. */
+/* Turning small payments on: the consequences as a short list, then the password cells. */
+.enableSheet { gap:16px; }
+.consequences { display:flex; flex-direction:column; gap:4px; margin:0; padding:0 4px 0 22px; color:var(--ui-text-secondary); font-size:var(--ui-type-callout); line-height:20px; }
+.enablePin { display:flex; flex-direction:column; align-items:stretch; gap:10px; }
+.enablePin > span:first-child { color:var(--ui-text-secondary); font-size:var(--ui-type-footnote); text-align:center; }
+.enableBusy { display:flex; justify-content:center; min-height:20px; color:var(--ui-text-secondary); }
+.tipBalance { font-variant-numeric:tabular-nums; }
+.tipBalance[data-error] { color:var(--ui-ink-error); }
+.tipNote { margin:0; color:var(--ui-text-secondary); font-size:var(--ui-type-footnote); text-align:center; }
+.sheetHead { display:grid; grid-template-columns:32px minmax(0,1fr) 32px; align-items:center; min-height:32px; }
+.sheetHead h2 { margin:0; overflow:hidden; font-size:var(--ui-type-headline); line-height:22px; font-weight:600; text-align:center; text-overflow:ellipsis; white-space:nowrap; }

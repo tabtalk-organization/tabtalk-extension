@@ -10,7 +10,7 @@ import type { PanelActions } from './panel-actions';
 const lobbyScreens = new Set<Screen>(['lobby', 'recruitment']);
 /** Details and what opens from its danmaku: a token pinned there stays pinned across them. */
 const roomScreens = new Set<Screen>(['asset', 'room-people', 'report', 'wallet-packet']);
-const parents: Partial<Record<Screen, Screen>> = { wallet: 'settings', 'wallet-receive': 'wallet', 'wallet-records': 'wallet', 'wallet-settings': 'wallet', 'wallet-packet': 'chat', profile: 'settings', privacy: 'settings', security: 'settings', about: 'settings', interaction: 'settings', sites: 'settings', site: 'sites', notifications: 'settings', 'delete-account': 'security', recruitment: 'lobby', 'former-teams': 'chat', requests: 'team', 'team-profile': 'team', 'room-people': 'chat', blocked: 'interaction' };
+const parents: Partial<Record<Screen, Screen>> = { wallet: 'settings', 'wallet-receive': 'wallet', 'wallet-records': 'wallet', 'wallet-settings': 'wallet', 'wallet-packet': 'chat', profile: 'settings', privacy: 'settings', security: 'settings', about: 'settings', interaction: 'settings', site: 'interaction', notifications: 'settings', 'delete-account': 'security', recruitment: 'lobby', 'former-teams': 'chat', requests: 'team', 'team-profile': 'team', 'room-people': 'chat', blocked: 'interaction' };
 
 export function usePanelNavigation(state: PanelState, getActions: () => PanelActions): Pick<PanelActions, 'go' | 'back' | 'openNotification' | 'openInvitation' | 'openSite' | 'selectAsset'> {
   const { view: { setSelectingOwner, screen, live, data, current, ownsScreen, setNotice }, returnFocus: returnFocusRef, localScreen, setPhrase, origins: originsRef, setScreen, setSiteHost, setSelectedAsset, setSelectedView } = state;

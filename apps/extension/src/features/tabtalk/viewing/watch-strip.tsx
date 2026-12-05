@@ -309,7 +309,7 @@ export function WatchStrip({ c, onOpenPage, top }: { c: TabtalkController; onOpe
     const square = strip.querySelector<HTMLElement>(`.${s.more}`)?.getBoundingClientRect().width ?? 0;
     strip.style.setProperty('--watch-column', `${(strip.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight) - square - 2 * gap) / 2}px`);
   }
-  return <motion.div className={s.region} initial={false} animate={{ height: retainingSpace || filled ? 52 : 0, opacity: filled ? 1 : 0 }} transition={reduced ? motionPresets.reduced : motionPresets.feedback} inert={!filled} aria-hidden={!filled || undefined}>
+  return <motion.div className={s.region} initial={false} animate={{ height: top ? 'auto' : retainingSpace || filled ? 52 : 0, opacity: filled ? 1 : 0 }} transition={reduced ? motionPresets.reduced : motionPresets.feedback} inert={!filled} aria-hidden={!filled || undefined}>
   <div ref={stripRef} data-watch-strip className={s.strip} aria-label={t('extension.copy.teamViewing')} onPointerEnter={() => setHover(true)} onPointerLeave={() => setHover(false)} onFocusCapture={() => setFocus(true)} onBlurCapture={event => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setFocus(false); }} data-reduced-motion={Boolean(reduced)}>
     {top ? <motion.div key={top.key} className={s.card} initial={reduced ? false : { opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} transition={reduced ? motionPresets.reduced : motionPresets.feedback}>{top.card}</motion.div>
       : <AnimatePresence initial={false}>{shown.map(slot => chip(slot.key, slot.id))}</AnimatePresence>}

@@ -63,7 +63,7 @@ function fixture() {
   vm.runInContext(script('../packages/shared/src/signal-art/wheel.ts'), ctx);
   vm.runInContext(script('../apps/extension/src/page-layer/signals.ts'), ctx);
   const controller = vm.runInContext('createSignals', ctx)(message => calls.push(message), 'chrome-extension://test/signals/', listener => { pageListeners.add(listener); return () => pageListeners.delete(listener); });
-  const labels = Object.fromEntries(['failed', 'locate', 'cancel', 'emote', 'danger', 'together'].map(key => [key, key]));
+  const labels = Object.fromEntries(['failed', 'go', 'cancel', 'emote', 'danger', 'together'].map(key => [key, key]));
   const configure = (settings = {}, on = true) => controller.configure(on, { ...defaultSignalSettings, ...settings }, labels);
   configure();
   function emit(type, changes = {}, target = window) {
@@ -248,7 +248,8 @@ test('local playback precedes acknowledgement; failed result is localized and di
   f.controller.dispose(); assert.equal(f.timers.size, 0); assert.equal(f.document.documentElement.children.length, 0);
   for (const events of f.handlers.values()) for (const callbacks of events.values()) assert.equal(callbacks.size, 0);
 });
-test('a found spot follows scroll, locates only on click, and drops to the edge when it detaches', async () => {
+const tray = f => f.host.shadow.children.find(el => el.id === 'tray');
+test('an off-screen spot shows a card with Go, scrolls only on click, and the card stays without Go when the spot detaches', async () => {
   const f = fixture();
   try {
     let scrolls = 0;
@@ -258,12 +259,15 @@ test('a found spot follows scroll, locates only on click, and drops to the edge 
     f.ctx.resolveSignalSpot = () => spot;
     f.receive({ target: { kind: 'spot', anchors: [{ kind: 'chart', x: 0.5, y: 0.5 }] } });
     const root = f.host.shadow.children.find(el => el.id === 'pings').lastElementChild;
-    assert.equal(scrolls, 0); const badge = root.lastElementChild; assert.equal(badge.textContent, '↗'); assert.equal(badge.title, 'locate');
-    f.emit('click', {}, badge); assert.equal(scrolls, 1);
+    const card = tray(f).lastElementChild, go = card.querySelector('.go');
+    assert.equal(card.hidden, false); assert.ok(root.className.includes('carded'));
+    assert.equal(card.querySelector('.card-body').children.map(child => child.textContent).join(' · '), 'Friend · danger');
+    assert.equal(scrolls, 0); assert.equal(go.hidden, false); assert.equal(go.textContent, 'go');
+    f.emit('click', {}, go); assert.equal(scrolls, 1);
     rect = { ...rect, top: 200, bottom: 220 }; f.frame();
-    assert.equal(root.style.top, '210px'); assert.equal(badge.hidden, true);
+    assert.equal(root.style.top, '210px'); assert.equal(card.hidden, true); assert.equal(root.className.includes('carded'), false);
     spot.alive = false; f.ctx.resolveSignalSpot = () => undefined; const tick = () => { const [id, timer] = [...f.timers].find(([, timer]) => timer.delay === 500); f.timers.delete(id); timer.fn(); }; tick(); f.frame();
-    assert.equal(badge.textContent, ''); assert.equal(badge.hidden, true); assert.ok(root.className.includes('page-signal'));
+    assert.equal(card.hidden, false); assert.equal(go.hidden, true); assert.ok(root.className.includes('carded'));
   } finally { f.controller.dispose(); }
 });
 test('local quote and emote playback stays at the press point without resolving or jumping', async () => {
@@ -284,7 +288,7 @@ test('local quote and emote playback stays at the press point without resolving 
     assert.equal(f.host.shadow.children.find(el => el.id === 'pings').children.length, 0);
   } finally { f.controller.dispose(); }
 });
-test('a spot point is relative to its box, so it follows layout; a detached box becomes a compact edge icon', () => {
+test('a spot point is relative to its box, so it follows layout; a detached box becomes a card', () => {
   const f = fixture();
   try {
     let rect = { left: 100, top: 100, width: 400, height: 200 };
@@ -296,8 +300,8 @@ test('a spot point is relative to its box, so it follows layout; a detached box 
     rect = { left: 200, top: 300, width: 200, height: 100 }; f.frame();
     assert.equal(root.style.left, '250px'); assert.equal(root.style.top, '375px');
     spot.alive = false; f.ctx.resolveSignalSpot = () => undefined; const tick = () => { const [id, timer] = [...f.timers].find(([, timer]) => timer.delay === 500); f.timers.delete(id); timer.fn(); }; tick(); f.frame();
-    assert.ok(root.className.includes('page-signal')); assert.equal(root.style.left, '968px');
-    assert.equal(root.lastElementChild.textContent, '');
+    assert.ok(root.className.includes('carded')); assert.equal(tray(f).lastElementChild.hidden, false);
+    assert.equal(tray(f).lastElementChild.querySelector('.go').hidden, true);
   } finally { f.controller.dispose(); }
 });
 test('a spot not found looks again only after the page changed, and a found one is never searched again', () => {
@@ -307,7 +311,7 @@ test('a spot not found looks again only after the page changed, and a found one 
     f.ctx.resolveSignalSpot = () => { resolutions++; return found; };
     f.receive({ target: { kind: 'spot', anchors: [{ kind: 'chart', x: 0.5, y: 0.5 }] } });
     const root = f.host.shadow.children.find(el => el.id === 'pings').lastElementChild;
-    assert.equal(resolutions, 1); assert.ok(root.className.includes('page-signal'));
+    assert.equal(resolutions, 1); assert.ok(root.className.includes('carded'));
     found = { box: { tagName: 'DIV', getBoundingClientRect: () => ({ left: 0, top: 0, width: 100, height: 100 }) }, x: 0.5, y: 0.5, level: 0 };
     const retry = () => { const [id, timer] = [...f.timers].find(([, timer]) => timer.delay === 500); f.timers.delete(id); timer.fn(); };
     retry(); assert.equal(resolutions, 1, 'an unchanged page reads the same');
@@ -346,13 +350,13 @@ test('a found spot follows layout every frame, and frames stop with the signal',
     assert.equal(f.frames.size, 0);
   } finally { f.controller.dispose(); }
 });
-test('a spot scrolled out of an inner list offers locate instead of pointing at what covers it', () => {
+test('a spot scrolled out of an inner list offers Go instead of pointing at what covers it', () => {
   const f = fixture();
   try {
     const box = { tagName: 'DIV', parentElement: null, getBoundingClientRect: () => ({ left: 0, top: 100, width: 100, height: 100 }) };
     f.ctx.resolveSignalSpot = () => ({ box, x: 0.5, y: 0.5, level: 0 });
     f.receive({ target: { kind: 'spot', anchors: [{ kind: 'chart', x: 0.5, y: 0.5 }] } });
-    const root = f.host.shadow.children.find(el => el.id === 'pings').lastElementChild, badge = root.children.at(-1), clip = f.clips.at(-1);
+    const badge = tray(f).lastElementChild.querySelector('.go'), clip = f.clips.at(-1);
     assert.equal(clip.target, box); assert.equal(badge.hidden, true);
     clip.callback([{ isIntersecting: false }]); f.frame();
     assert.equal(badge.hidden, false);
@@ -400,21 +404,28 @@ test('receive checks visibility, focus, TTL and duplicates; caps effects and ren
     const styles = f.host.shadow.children[0].textContent;
     assert.match(styles, /\.ping \.art img \{ opacity: 1 !important/);
     f.motion.matches = true; f.receive({ emote: 'diamond-hands', target: { kind: 'spot', anchors: [{ kind: 'chart', x: 0.5, y: 0.5 }] } });
-    const root = f.host.shadow.children.find(node => node.id === 'emotes').lastElementChild;
-    assert.ok(root.children[0].src.endsWith('/emotes/diamond-hands.webp')); assert.equal(root.children[0].className, 'static-art');
-    // The two signals still on the right edge keep their places; the emote stacks below them instead of over them.
-    assert.equal(root.style.left, '921px'); assert.equal(root.style.top, `${90 + 2 * 76}px`);
-    assert.equal(root.className.includes('page-signal'), false);
+    // A teammate's emote is a card in the tray, never a large still over the top of the page.
+    assert.equal(f.host.shadow.children.find(node => node.id === 'emotes').children.length, 0);
+    const card = tray(f).lastElementChild;
+    assert.ok(card.children[0].src.endsWith('/emotes/diamond-hands.webp')); assert.equal(card.hidden, false);
+    assert.equal(card.querySelector('.card-body').children.map(child => child.textContent).join(' · '), 'Friend · emote');
+    assert.equal(tray(f).children.length, 3, 'the oldest effect made room for it');
   } finally { f.controller.dispose(); }
 });
-test('signals with no place on the page stack down the right edge and close up when one leaves', () => {
+test('cards stack in the tray, linger under the pointer and fade out when their time is up', () => {
   const f = fixture();
   try {
     f.receive(); f.receive(); f.receive();
-    const pings = f.host.shadow.children.find(node => node.id === 'pings').children;
-    assert.deepEqual(pings.map(root => root.style.top), ['48px', '124px', '200px']);
-    [...f.timers.values()].find(timer => timer.delay === 3000).fn();
-    assert.deepEqual(pings.map(root => root.style.top), ['48px', '124px']);
+    const cards = tray(f).children;
+    assert.equal(cards.length, 3); assert.ok(cards.every(card => card.hidden === false));
+    const first = cards[0];
+    f.emit('pointerenter', {}, first);
+    assert.equal([...f.timers.values()].filter(timer => timer.delay === 3000).length, 2, 'the card under the pointer stops its clock');
+    f.emit('pointerleave', {}, first);
+    const linger = [...f.timers].find(([, timer]) => timer.delay === 1500); f.timers.delete(linger[0]); linger[1].fn();
+    assert.ok(first.className.includes('leaving'));
+    const fade = [...f.timers].find(([, timer]) => timer.delay === 200); f.timers.delete(fade[0]); fade[1].fn();
+    assert.equal(cards.length, 2); assert.equal(cards.includes(first), false);
   } finally { f.controller.dispose(); }
 });
 test('synthetic cancellation cannot interrupt a trusted signal gesture', () => {

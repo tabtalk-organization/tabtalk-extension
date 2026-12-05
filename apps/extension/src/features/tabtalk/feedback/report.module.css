@@ -1,5 +1,5 @@
-/* The report reads top to bottom: what is sent, why, then the decision. */
-.report { display:flex; flex-direction:column; gap:20px; min-width:0; }
+/* The report reads top to bottom: what is sent, why, then the decision, which stays at the bottom while the form scrolls. */
+.report { flex:1 0 auto; display:flex; flex-direction:column; gap:var(--ui-gap-group); min-width:0; }
 .section { display:flex; flex-direction:column; gap:8px; min-width:0; margin:0; padding:0; border:0; }
 .title { margin:0 14px; padding:0; font-size:var(--ui-type-footnote); line-height:16px; font-weight:500; color:var(--ui-text-secondary); }
 legend.title { margin-bottom:8px; }
@@ -10,15 +10,22 @@ legend.title { margin-bottom:8px; }
 .body { margin:0; max-height:160px; overflow:auto; font-size:var(--ui-type-body); line-height:21px; white-space:pre-wrap; overflow-wrap:anywhere; color:var(--ui-text-primary); }
 .image { display:block; max-width:100%; max-height:200px; align-self:flex-start; border-radius:var(--ui-radius-l); corner-shape:var(--ui-corner-shape); object-fit:contain; background:var(--ui-canvas); }
 .attach { padding-top:10px; }
-.privacy { display:flex; align-items:flex-start; gap:6px; margin:0 14px; font-size:var(--ui-type-footnote); line-height:17px; color:var(--ui-text-secondary); }
-.privacy svg { flex:none; margin-top:1.5px; }
-.reasons { display:flex; flex-wrap:wrap; gap:8px; }
-.reason { position:relative; display:inline-flex; align-items:center; min-height:34px; padding:6px 14px; border-radius:var(--ui-radius-pill); background:var(--ui-control-surface); font-size:var(--ui-type-callout); line-height:20px; color:var(--ui-text-primary); cursor:pointer; transition:background-color .18s,box-shadow .18s; }
+/* Reasons: one column of 48px rows divided from the text's edge, each ending in the same radio circle as Notifications. */
+.reasons { display:flex; flex-direction:column; min-width:0; border-radius:var(--ui-radius-l); corner-shape:var(--ui-corner-shape); background:var(--ui-control-surface); overflow:hidden; }
+.reason { position:relative; display:flex; align-items:center; gap:12px; min-height:var(--ui-row-h-compact); padding:0 12px 0 14px; font-size:var(--ui-type-body); line-height:20px; color:var(--ui-text-primary); cursor:pointer; transition:background-color .18s; }
+.reason + .reason::before { content:""; position:absolute; inset-block-start:0; inset-inline:14px 0; height:1px; background:var(--ui-border-soft); pointer-events:none; }
 .reason:hover { background:var(--ui-control-hover); }
-.reason[data-checked] { background:var(--ui-accent-soft); box-shadow:inset 0 0 0 1.5px var(--ui-text-primary); font-weight:500; }
+.reason > span:first-of-type { flex:1; min-width:0; }
 .reason input { position:absolute; inset:0; margin:0; opacity:0; cursor:inherit; }
-.reason:has(input:focus-visible) { outline:var(--ui-focus-width) solid var(--ui-text-secondary); outline-offset:var(--ui-focus-offset); }
+.radio { flex:none; width:20px; height:20px; border-radius:50%; background:var(--ui-canvas); transition:box-shadow .16s var(--ui-ease-feedback); }
+.reason[data-checked] { font-weight:500; }
+.reason[data-checked] .radio { box-shadow:inset 0 0 0 6px var(--ui-solid); }
+.reason:has(input:focus-visible) { outline:var(--ui-focus-width) solid var(--ui-text-secondary); outline-offset:calc(-1 * var(--ui-focus-width)); }
 fieldset:disabled .reason { opacity:.55; cursor:default; }
+/* The decision bar: pinned to the bottom of the page's scroll, what is sent written right above the buttons. */
+.bar { position:sticky; bottom:0; z-index:1; display:flex; flex-direction:column; gap:8px; margin:auto -16px -24px; padding:10px 16px 16px; background:linear-gradient(to bottom, transparent, var(--ui-canvas) 12px); }
+.privacy { display:flex; align-items:flex-start; justify-content:center; gap:6px; margin:0; font-size:var(--ui-type-footnote); line-height:17px; color:var(--ui-text-secondary); text-align:center; }
+.privacy svg { flex:none; margin-top:1.5px; }
 .actions { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
 .actions > :only-child { grid-column:1 / -1; }
-@media (prefers-reduced-motion:reduce) { .reason { transition:none; } }
+@media (prefers-reduced-motion:reduce) { .reason, .radio { transition:none; } }

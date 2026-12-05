@@ -126,7 +126,7 @@ export function ChatHeader({ c, onTeam }: { c: TabtalkController; onTeam: (id: s
           <MenuItem icon={<Star size={16} />} onClick={() => { c.go('favorites'); }}>{t('extension.web.myFavorites')}</MenuItem>
           {roomsOn(c) && <MenuItem icon={<Flame size={16} />} onClick={() => { c.go('hot'); }}>{t('extension.hot.tokens')}</MenuItem>}
           <hr className={styles.separator} />
-          {(c.team.unread > 0 || (c.team.mentions ?? 0) > 0) && <><MenuItem icon={<CheckCheck size={16} />} onClick={markAllRead}>{t('extension.copy.markAllRead')}{c.team.unread > 0 && <span className={s.menuCount}><Count value={c.team.unread} /></span>}</MenuItem>
+          {(c.team.unread > 0 || (c.team.mentions ?? 0) > 0) && <><MenuItem icon={<CheckCheck size={16} />} className={styles.countItem} onClick={markAllRead}>{t('extension.copy.markAllRead')}{c.team.unread > 0 && <span className={styles.count}><Count value={c.team.unread} /></span>}</MenuItem>
           <hr className={styles.separator} /></>}
           <MenuItem icon={<Users size={16} />} onClick={() => { c.go('team'); }}>{t('extension.copy.teamSettings')}</MenuItem>
           <MenuItem icon={<Settings2 size={16} />} onClick={() => { c.go('settings'); }}>{t('extension.copy.settings')}</MenuItem>

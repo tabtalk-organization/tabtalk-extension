@@ -8,14 +8,15 @@ import { InlineFeedback } from '@tabtalk/ui/inline-feedback';
 import { motionPresets } from '@tabtalk/design/motion';
 import { roomKeyForAsset } from '@tabtalk/shared/contracts/rules';
 import { Token } from '../ui/primitives';
-import { ChainLogo } from '../assets/chain-identity';
 import { TokenName } from '../assets/token-name';
 import { tokenStats, tokenView } from '../assets/token-data';
 import { EmptyState } from '../ui/empty-state';
+import { Count } from '../ui/motion-details';
 import { openRoom } from './rooms';
 import type { RoomKey } from '../../../runtime/rooms/contract-types';
 import type { TabtalkController } from '../app/use-tabtalk';
 import h from './hot-search.module.css';
+import d from './danmaku.module.css';
 
 const PAUSE_MS = 300;
 
@@ -28,7 +29,7 @@ export function HotSearchField({ query, onQuery }: { query: string; onQuery: (qu
 
 type Found = { q: string; assets?: string[]; failed?: boolean };
 
-/** The matches for `query` after a short pause; each opens its danmaku. Results replace the ranking until the field is cleared. */
+/** The matches for `query` after a short pause, in the ranking's row language; each opens its Details. Results replace the ranking until the field is cleared. */
 export function HotSearchResults({ c, query }: { c: TabtalkController; query: string }) {
   const t = useTranslations();
   const reduced = useReducedMotion();
@@ -55,12 +56,12 @@ export function HotSearchResults({ c, query }: { c: TabtalkController; query: st
       {answer.assets.map(asset => {
         const key = roomKeyForAsset(asset) as RoomKey | null;
         if (!key) return null;
-        const view = tokenView(c, asset), chain = asset.slice(0, asset.indexOf(':')), count = tokenStats(c, key)?.count;
+        const view = tokenView(c, asset), count = tokenStats(c, key)?.count;
         return <motion.button key={asset} type="button" className={h.row} onClick={() => openRoom(c, key)}
           layout={reduced ? false : 'position'} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={reduced ? motionPresets.reduced : motionPresets.feedback}>
           <Token view={view} size="sm" />
-          <span className={h.name}><strong><TokenName c={c} view={view} /></strong><small><ChainLogo chain={chain} size={14} />{chain}</small></span>
-          {count ? <span className={h.count}>{t('extension.room.watching', { count })}</span> : null}
+          <span className={h.name}><TokenName c={c} view={view} /></span>
+          {count ? <span className={d.hotNum}><b><Count value={count} /></b><small>{t('extension.hot.watchingShort')}</small></span> : null}
         </motion.button>;
       })}
     </AnimatePresence>

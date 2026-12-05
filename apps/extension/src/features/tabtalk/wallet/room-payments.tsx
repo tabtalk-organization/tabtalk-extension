@@ -1,9 +1,11 @@
 'use client';
-import { TIP_DEFAULTS } from '@tabtalk/shared/rules/wallet';
+import { CHAIN_RULES, TIP_DEFAULTS } from '@tabtalk/shared/rules/wallet';
 import { useEffect, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { useLocale, useTranslations } from 'use-intl';
-import { Button } from '@tabtalk/ui/button';
+import { Button, IconButton } from '@tabtalk/ui/button';
+import { X } from 'lucide-react';
+import { SectionHead } from './funds-ui';
 import type { TabtalkController } from '../app/use-tabtalk';
 import type { ApiResult } from '../../../runtime/transport/api';
 import { Sheet } from '@tabtalk/ui/sheet';
@@ -66,7 +68,10 @@ function roomSending(payment: WalletPayment | undefined, roomKey: string, self: 
   return { id: order.id, accountId: self, kind: 'room', scope: roomKey, status: 'pending', count: input.packet.count, amount: order.amount, claimedCount: 0, claimedAmount: '0', createdAt: payment.sentAt ?? order.createdAt, expiresAt: order.expiresAt };
 }
 
-/** tip: the line being thanked, then quick amounts or a custom one; the author receives all of it. */
+/**
+ * tip: the same sheet header as the payment it leads to; the line being thanked; quick amounts (the unit once, in the label, with the
+ * balance beside it) or a custom one. Amounts over the balance are off, and the button says why. The author receives all of it.
+ */
 export function TipPayment({ c, messageId, onClose }: { c: TabtalkController; messageId: string; onClose: () => void }) {
   // Operator tip settings arrive with the chain configuration; the shared defaults stand in until it has loaded.
   const tips = c.live.state.wallet?.config?.tips ?? TIP_DEFAULTS;
@@ -77,10 +82,16 @@ export function TipPayment({ c, messageId, onClose }: { c: TabtalkController; me
   const close = () => { requests.cancel(); onClose(); };
   const target = c.live.state.rooms.current?.messages.find(item => item.id === messageId);
   const author = target && roomPerson(c, target.author, t('common.member'));
-  const decimals = c.live.state.wallet?.config?.deployment?.decimals ?? 18;
+  const decimals = c.live.state.wallet?.config?.deployment?.decimals ?? 18, balanceText = c.live.state.wallet?.balance?.balance;
+  const balance = balanceText === undefined ? undefined : BigInt(balanceText), unit = 10n ** BigInt(decimals);
+  const affordable = (option: string) => balance === undefined || BigInt(option) * unit <= balance;
+  // A preselected amount the balance cannot cover gives way to Custom once the balance is known.
+  const [fitted, setFitted] = useState(false);
+  if (!fitted && balance !== undefined) { setFitted(true); if (!custom && !affordable(amount)) { setCustom(true); setAmount(''); } }
   let value: bigint | undefined; try { value = parseTabs(amount, decimals); } catch { /* The amount is still being entered. */ }
   const overLimit = !!amount && /^\d+$/.test(amount) && BigInt(amount) > BigInt(tips.max);
-  const valid = Boolean(value && value > 0n && !overLimit);
+  const insufficient = value !== undefined && balance !== undefined && value > balance;
+  const valid = Boolean(value !== undefined && value >= BigInt(CHAIN_RULES.minPayment) * unit && !overLimit && !insufficient);
   async function review() {
     if (busy) return;
     if (!valid || !value) { setInvalid(count => count + 1); return; }
@@ -89,16 +100,19 @@ export function TipPayment({ c, messageId, onClose }: { c: TabtalkController; me
     try { const quoted = await c.run('wallet-review', { input: { kind: 'tip', messageId, amount: value.toString() } }); if (!request.isCurrent()) { if (quoted) request.discard(quoted.id); return; } if (quoted) { openPayment(quoted.id); close(); } else setInvalid(count => count + 1); }
     finally { if (request.isCurrent()) setBusy(false); }
   }
+  const label = overLimit ? t('extension.wallet.tipLimit', { max: groupTabs(tips.max) }) : insufficient ? t(custom ? 'extension.wallet.insufficient' : 'extension.wallet.insufficientCustom') : valid ? <span>{t('extension.wallet.tipAmount', { amount: groupTabs(formatTabs(value!.toString(), decimals)) })}</span> : t('extension.wallet.tip');
   return <Sheet open onOpenChange={open => { if (!open) close(); }} boundarySelector="[data-tabtalk-app]" aria-labelledby="tip-title"><div className={`${s.page} ${s.sheetContent} ${s.tipSheet}`}>
-    <h2 id="tip-title">{author ? t('extension.wallet.tipTo', { name: author.name }) : t('extension.wallet.tip')}</h2>
+    <header className={s.sheetHead}><span /><h2 id="tip-title">{author ? t('extension.wallet.tipTo', { name: author.name }) : t('extension.wallet.tip')}</h2><IconButton size="sm" variant="quiet" label={t('common.close')} onClick={close}><X size={18} /></IconButton></header>
     {target && author && <div className={s.tipQuote}><PersonAvatar person={author} size="xs" /><span>{target.text}</span></div>}
+    <SectionHead end={balance !== undefined && <span data-error={balance < BigInt(tips.options[0]!) * unit || undefined} className={s.tipBalance}>{t('extension.wallet.available', { amount: groupTabs(formatTabs(balance.toString(), decimals)) })}</span>}>{t('extension.wallet.amountTabs')}</SectionHead>
     <motion.div className={s.tipChips} role="radiogroup" aria-label={t('extension.wallet.amount')} key={invalid} animate={invalid && !reduced ? { x: [0, -8, 8, -5, 5, 0] } : undefined} transition={{ duration: .36 }}>
-      {tips.options.map(option => <button key={option} type="button" role="radio" aria-label={`${groupTabs(option)} TABS`} aria-checked={!custom && amount === option} onClick={() => { setCustom(false); setAmount(option); }}><b>{compactTabs(option, locale)}</b><small>TABS</small></button>)}
+      {tips.options.map(option => <button key={option} type="button" role="radio" disabled={!affordable(option)} aria-label={`${groupTabs(option)} TABS`} aria-checked={!custom && amount === option} onClick={() => { setCustom(false); setAmount(option); }}><b>{compactTabs(option, locale)}</b></button>)}
       <button type="button" role="radio" aria-checked={custom} onClick={() => { setCustom(true); setAmount(''); }}><b>{t('extension.wallet.custom')}</b></button>
     </motion.div>
     <AnimatePresence initial={false}>{custom && <motion.label key="custom" className={s.tipCustom} initial={reduced ? false : { height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ type: 'spring', stiffness: 420, damping: 38 }}>
       <input inputMode="numeric" autoFocus aria-label={t('extension.wallet.amount')} placeholder="0" value={amount} onChange={event => setAmount(event.target.value.replace(/[^\d]/g, ''))} /><span>TABS</span>
     </motion.label>}</AnimatePresence>
-    <Button variant="primary" size="lg" className={s.wide} loading={busy} disabled={!valid} onClick={() => void review()}>{overLimit ? t('extension.wallet.tipLimit', { max: groupTabs(tips.max) }) : valid ? <span>{t('extension.wallet.tipAmount', { amount: groupTabs(formatTabs(value!.toString(), decimals)) })}</span> : t('extension.wallet.tip')}</Button>
+    <Button variant="primary" size="lg" className={s.wide} loading={busy} disabled={!valid} onClick={() => void review()}>{label}</Button>
+    <p className={s.tipNote}>{t('extension.wallet.tipFacts')}</p>
   </div></Sheet>;
 }

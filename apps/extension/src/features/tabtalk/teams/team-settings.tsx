@@ -2,28 +2,32 @@
 import { LevelChip } from './team-level';
 import type { TeamRetentionDays } from '@tabtalk/shared/contracts/team-model';
 
-import { message as uiMessage,failureText } from '@tabtalk/i18n';
+import { localeOrEnglish, message as uiMessage,failureText } from '@tabtalk/i18n';
 import { useRef, useState } from 'react';
-import { useTranslations } from 'use-intl';
-import { ArrowRightLeft, Bell, ChevronRight, Clock, LogOut, Trash2, Users, UserPlus } from 'lucide-react';
+import { useLocale, useTranslations } from 'use-intl';
+import { ArrowRightLeft, Bell, ChevronRight, Clock, Lock, LogOut, Trash2, Users, UserPlus } from 'lucide-react';
 import { Button } from '@tabtalk/ui/button';
 import { Switch } from '@tabtalk/ui/switch';
 import { Count } from '../ui/motion-details';
 import { useSavingSwitch } from '../ui/use-saving-switch';
 import { TeamAvatar } from './team-avatar';
-import { AvatarEditor } from '../account/avatar-editor';
 import { InvitationPanel } from './invitation-panel';
-import { defaultRetentionDays, isShorterRetention, retentionFromKey, retentionKey, retentionOptions, retentionPeriod } from './retention';
+import { defaultRetentionDays, isShorterRetention, readonlyKept, readonlyKeptUntil, retentionFromKey, retentionKey, retentionOptions, retentionPeriod } from './retention';
+import { PersonAvatar } from '../ui/primitives';
+import { personFor } from '../../../domain/account/model';
 import { useText } from '../ui/text';
 import { RecruitmentSettings } from './lobby';
-import { SettingControl, SettingCount, SettingDanger, SettingGroup, SettingItem, ValueSelect, settingRows as r } from '../settings/setting-rows';
+import { SettingControl, SettingCount, SettingGroup, SettingItem, ValueSelect, settingRows as r } from '../settings/setting-rows';
 import type { TabtalkController } from '../app/use-tabtalk';
 import { NeedsService } from '../feedback/session-notice';
 import s from './team-settings.module.css';
 
+/** Squad settings: the squad's face as one way into its details, then (captain) the invitation rows, members and requests, recruiting and permissions with
+ * what going public shows, messages, and last the one card of actions that end something, each saying what it does. A member's page is the short version. */
 export function TeamSettings({ c }: { c: TabtalkController }) {
   const t = useTranslations();
   const text = useText();
+  const locale = localeOrEnglish(useLocale());
   const owner = c.team.owner === c.data.self && c.canWrite;
   const requests = c.requests.filter(request => request.teamId === c.current).length;
   const remote = c.live.state.remoteTeams.find(team => team.id === c.current);
@@ -52,28 +56,36 @@ export function TeamSettings({ c }: { c: TabtalkController }) {
   }
   const members = () => { c.setMemberFilter(undefined); c.go('members'); };
   const dissolve = () => c.setConfirmation({ title: uiMessage('extension.copy.dissolveTitle'), description: uiMessage('extension.copy.dissolveDescription'), action: uiMessage('extension.copy.dissolveTeam'), danger: true, confirm: () => { const { current, team } = c; const done = () => c.exitTeam(current, uiMessage('extension.start.dissolvedNotice', { name: team.name })); return c.live.command('dissolve', { teamId: current }).then(done); } });
-  const identity = <span className={s.identityText}><strong>{c.team.name}</strong>{c.team.description && <span className={s.identityDescription}>{c.team.description}</span>}<span className={s.identityLevel}><LevelChip level={c.team.activity?.level ?? 1} /></span></span>;
+  const count = c.team.memberCount ?? c.team.memberIds.length;
+  const faces = c.team.memberIds.slice(0, 3).map(id => personFor(c.people, id, t('common.member')));
 
   return <div className={s.page}>
-    {/* The card is everyone's way into the squad profile; the owner's avatar alone changes the picture. */}
-    <header className={s.identity}>
-      {owner ? <AvatarEditor c={c} team><TeamAvatar team={c.team} size="lg" /></AvatarEditor> : <TeamAvatar team={c.team} size="lg" />}
-      <button type="button" className={s.identityLink} aria-label={t('extension.copy.editTeam')} onClick={() => c.go('team-profile')}>{identity}<ChevronRight size={15} aria-hidden="true" /></button>
-    </header>
+    {/* One target: the whole face opens the squad details, where the captain also changes the picture. */}
+    <button type="button" className={s.identity} onClick={() => c.go('team-profile')}>
+      <TeamAvatar team={c.team} size="xl" />
+      <strong>{c.team.name}</strong>
+      {c.team.description && <span className={s.identityDescription}>{c.team.description}</span>}
+      <span className={s.identityMeta}><LevelChip level={c.team.activity?.level ?? 1} /><span>{t('extension.dynamic.teamRole', { count, role: c.team.readonly ? 'none' : c.team.owner === c.data.self ? 'owner' : 'member' })}</span><span className={s.identityLink}>{t('extension.copy.editTeam')}<ChevronRight size={14} aria-hidden="true" /></span></span>
+    </button>
+
+    {c.team.readonly && <section className={s.readonly} aria-label={t('extension.copy.leftTeam')}><Lock size={16} aria-hidden="true" /><p><strong>{t('extension.dynamic.readonlyTitle', { reason: c.team.readonlyReason === 'removed' || c.team.readonlyReason === 'dissolved' ? c.team.readonlyReason : 'left' })}</strong><span>{text(readonlyKept(readonlyKeptUntil(remote), locale))}</span></p></section>}
 
     {transfer && c.canWrite && (owner || receiving) && <section className={s.transfer} aria-label={t('extension.copy.teamTransfer')}>
       <p>{receiving ? t('extension.copy.transferOffered') : t('extension.copy.transferWaiting')}</p>
       <div>{receiving ? <><Button size="sm" onClick={() => void c.run('transfer', { teamId: c.current, action: 'reject' })}>{t('extension.copy.reject')}</Button><Button size="sm" variant="primary" onClick={() => void c.run('transfer', { teamId: c.current, action: 'accept' })}>{t('extension.copy.acceptTransfer')}</Button></> : <Button size="sm" onClick={() => void c.run('transfer', { teamId: c.current, action: 'cancel' })}>{t('extension.copy.cancelTransfer')}</Button>}</div>
     </section>}
 
-    <SettingGroup title={t('extension.copy.teamMembers')}>
-      <SettingItem icon={<Users size={16} />} title={t('extension.copy.teamMembers')} value={<Count value={c.team.memberCount ?? c.team.memberIds.length} />} onClick={members} />
+    <NeedsService c={c}>
+    {owner && <SettingGroup label={t('extension.copy.joiningGroup')}><InvitationPanel key={c.current} c={c} /></SettingGroup>}
+    </NeedsService>
+
+    <SettingGroup label={t('extension.copy.teamMembers')}>
+      <SettingItem icon={<Users size={16} />} title={t('extension.copy.teamMembers')} value={<><span className={s.faces} aria-hidden="true">{faces.map(person => <PersonAvatar key={person.id} person={{ ...person, presence: undefined }} size="xs" />)}</span><Count value={count} /></>} onClick={members} />
       {owner && <SettingItem icon={<UserPlus size={16} />} title={t('extension.copy.joinRequests')} value={requests > 0 ? <SettingCount><Count value={requests} /></SettingCount> : undefined} onClick={() => c.go('requests')} />}
     </SettingGroup>
 
     <NeedsService c={c}>
-    {owner && <SettingGroup title={t('extension.copy.joiningGroup')}>
-      <InvitationPanel key={c.current} c={c} />
+    {owner && <SettingGroup title={t('extension.copy.recruitingGroup')}>
       <RecruitmentSettings c={c} />
       <SettingControl icon={<UserPlus size={16} />}><Switch className={r.switch} label={t('extension.invite.membersCan')} checked={invite.checked} pending={invite.pending} refused={invite.refused} onChange={event => { const on = event.currentTarget.checked, teamId = c.current; void invite.save(on, async () => await c.run('team-invite-permission', { teamId, on }) !== undefined); }} /></SettingControl>
     </SettingGroup>}
@@ -86,7 +98,12 @@ export function TeamSettings({ c }: { c: TabtalkController }) {
     </SettingGroup>
 
     {owner && <SettingGroup><SettingItem icon={<ArrowRightLeft size={16} />} title={t('extension.copy.transferTeam')} disabled={Boolean(transfer)} onClick={() => { c.setMemberFilter(undefined); c.setSelectingOwner(true); c.go('members'); }} /></SettingGroup>}
-    {c.canWrite && <SettingDanger icon={owner ? <Trash2 size={16} /> : <LogOut size={16} />} onClick={owner ? dissolve : c.leave}>{owner ? t('extension.copy.dissolveTeam') : t('extension.copy.leaveTeam')}</SettingDanger>}
+    {/* The page's one destructive action, alone in the last card, its consequence under its name. */}
+    {c.canWrite && <SettingGroup>
+      {owner
+        ? <SettingItem tone="danger" icon={<Trash2 size={16} />} title={t('extension.copy.dissolveTeam')} detail={t('extension.copy.dissolveConsequence')} onClick={dissolve} />
+        : <SettingItem tone="danger" icon={<LogOut size={16} />} title={t('extension.copy.leaveTeam')} detail={t('extension.copy.leaveConsequence')} onClick={c.leave} />}
+    </SettingGroup>}
     </NeedsService>
   </div>;
 }

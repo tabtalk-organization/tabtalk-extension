@@ -27,8 +27,6 @@
 .tools li > p kbd { min-width:20px; height:20px; padding:0 4px; box-sizing:border-box; text-align:center; font:500 var(--ui-type-footnote)/20px var(--ui-font-system); color:var(--ui-text-secondary); }
 
 .footer { display:flex; align-items:center; gap:4px; margin-top:12px; }
-.dots { display:flex; gap:4px; margin-right:auto; }
-.dots i { width:5px; height:5px; border-radius:var(--ui-radius-pill); background:var(--ui-text-secondary); opacity:.35; transition:width .3s var(--ui-ease-feedback), opacity .3s; }
-.dots i[data-on] { width:14px; opacity:1; background:var(--ui-text-primary); }
-@media (prefers-reduced-motion: reduce) { .dots i { transition:none; } }
+/* Progress as "2 / 5", readable at a glance and by screen readers. */
+.count { margin-right:auto; font-size:var(--ui-type-footnote); line-height:16px; font-weight:500; font-variant-numeric:tabular-nums; color:var(--ui-text-secondary); }
 @media (forced-colors: active) { .bubble { border-color:CanvasText; } .hole { outline:2px solid Highlight; } }

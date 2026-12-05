@@ -5,13 +5,16 @@ import { Toaster as SonnerToaster } from "sonner";
 import type { ToasterProps } from "./toast";
 import styles from "./toast.module.css";
 
+// Notices sit at the bottom so they never cover a header, its back button or a page title.
+const inset = { bottom: "var(--ui-toast-inset-bottom, 12px)", left: 12, right: 12 };
+
 /** Sonner keeps stacking, hover pause, swipe and timing; product tokens supply every visual. */
-export default function Toaster({ label, closeLabel }: ToasterProps) {
+export default function Toaster({ label, closeLabel }: Omit<ToasterProps, "held">) {
   return <SonnerToaster
     className={styles.toaster}
-    position="top-center"
-    offset={12}
-    mobileOffset={12}
+    position="bottom-center"
+    offset={inset}
+    mobileOffset={inset}
     gap={8}
     visibleToasts={3}
     duration={4500}

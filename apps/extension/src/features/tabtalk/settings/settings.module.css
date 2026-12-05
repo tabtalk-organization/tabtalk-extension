@@ -1,4 +1,4 @@
-.page { display:flex; flex-direction:column; gap:14px; min-width:0; }
+.page { display:flex; flex-direction:column; gap:var(--ui-gap-group); min-width:0; }
 /* The account card's first row: who you are, larger than a settings row; wallet sits under it in the same card. */
 .profile { display:flex; align-items:center; gap:14px; width:100%; padding:14px; border:0; background:transparent; color:inherit; font:inherit; text-align:left; cursor:pointer; transition:background-color .18s; }
 .profile:hover { background:var(--ui-control-hover); }
@@ -7,9 +7,19 @@
 .identity strong { display:block; font-size:var(--ui-type-title); line-height:22px; font-weight:600; overflow-wrap:anywhere; }
 .identity small { display:block; margin-top:2px; font:500 var(--ui-type-footnote)/16px var(--ui-font-mono); color:var(--ui-text-secondary); overflow-wrap:anywhere; }
 .profile>svg { flex:none; color:var(--ui-text-secondary); }
-/* site opens under Page interaction when it is switched on. */
-.reveal { overflow:hidden; animation:reveal .22s var(--ui-ease-feedback); }
-@keyframes reveal { from { max-height:0; opacity:0; } to { max-height:56px; opacity:1; } }
+/* The site list under Page interaction: a 28px logo in the icon column, the name over what runs there; Add sites in the accent ink. */
+.siteItem { gap:12px; }
+.addSite.addSite, .addSite > span:first-child { color:var(--ui-ink-accent); }
 /* site details: the site's feature tiles under its Page interaction row, in the same card. */
 .siteTiles { padding:0 14px 14px; }
-@media (prefers-reduced-motion:reduce) { .reveal { animation:none; } .profile { transition:none; } }
+/* About: the brand is the card's first row — 44px mark, name over its line; the version, Copy and Replay follow in the same card. */
+.aboutHero { display:flex; align-items:center; gap:14px; padding:14px; }
+.aboutHero img { flex:none; width:44px; height:44px; border-radius:var(--ui-radius-m); corner-shape:var(--ui-corner-shape); }
+.aboutHero .identity small { font:var(--ui-type-footnote)/16px var(--ui-font-sans); }
+.versionEnd { display:flex; align-items:center; gap:10px; font-variant-numeric:tabular-nums; }
+.updatePill.updatePill.updatePill { min-height:28px; padding:0 12px; border-radius:var(--ui-radius-pill); }
+/* An action's result, under its name: secondary when done, error ink when it failed. */
+.result { color:var(--ui-text-secondary); }
+.result[data-tone="error"] { color:var(--ui-ink-error); }
+.footnote { margin:0 14px; font-size:var(--ui-type-footnote); line-height:18px; color:var(--ui-text-secondary); overflow-wrap:anywhere; }
+@media (prefers-reduced-motion:reduce) { .profile { transition:none; } }

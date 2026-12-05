@@ -3,13 +3,13 @@ import { message as uiMessage } from '@tabtalk/i18n';
 import { useTranslations } from 'use-intl';
 import { useEffect, useRef, type ReactNode } from 'react';
 import { ChevronRight, Globe2, Layers, Plus } from 'lucide-react';
+import { CountText } from '../ui/motion-details';
 import { InlineFeedback } from '@tabtalk/ui/inline-feedback';
 import { Switch } from '@tabtalk/ui/switch';
 import { Tooltip } from '@tabtalk/ui/tooltip';
 import { SiteLogo } from '../assets/site-logo';
-import { siteOf, siteTags, type Site } from './site-catalog';
+import { siteOf, type Site } from './site-catalog';
 import { addSite } from './access';
-import { setSocialUi } from '../annotations/social-state';
 import { SettingControl, SettingDanger, SettingGroup, settingRows } from './setting-rows';
 import { ALL_SITES, allSites, siteFeatures, siteInteraction, type SiteFeature } from '../../../domain/annotations/interaction';
 import { SiteFeatureTiles } from './site-feature-tiles';
@@ -36,44 +36,35 @@ function featureName(t: ReturnType<typeof useTranslations>, feature: SiteFeature
   return t(feature === 'danmaku' ? 'extension.room.name' : `extension.web.${feature}`);
 }
 
-/** One site row everywhere — the list and the detail head: logo, name with capability tags, the domain under it. */
-export function SiteRow({ site, sub, end }: { site: Site; sub?: ReactNode; end?: ReactNode }) {
-  const t = useTranslations();
-  const tags = siteTags(site.domain);
-  return <div className={s.siteRow}>
-    <SiteLogo site={site} />
-    <span className={s.siteText}>
-      <span className={s.siteLine}><span className={s.siteName}>{site.name}</span>{tags.token && <span className={s.tag}>{t('extension.settings.tagToken')}</span>}</span>
-      {sub ?? (site.name !== site.domain && <span className={s.siteUrl}>{site.domain}</span>)}
-    </span>
-    {end}
-  </div>;
-}
-
 /**
- * site (under Page interaction): the sites Chrome allows Tabtalk to read and change, each opening its detail, then Add sites and, last and
- * quietest, Allow all sites. Once every site is allowed the list is one row, All sites; the sites added one by one come back when it is removed.
- * A site revoked in Chrome leaves the list by itself.
+ * The sites, last on Page interaction: the sites Chrome allows Tabtalk to read and change, each with what runs there and opening its details,
+ * then Add sites in the accent ink. Once every site is allowed the list is one row, All sites; the sites added one by one come back when it is
+ * removed. A site revoked in Chrome leaves the list by itself. Allow all sites is offered at the foot of Add sites.
  */
-export function SitesSettings({ c }: { c: TabtalkController }) {
+export function SiteList({ c }: { c: TabtalkController }) {
   const t = useTranslations();
   const grants = useGrants(c);
   const { all, hosts } = allowedSites(c, grants);
   const summary = useSiteSummary(c);
-  return <div className={s.page}>
+  return <>
     {grants.error && <InlineFeedback tone="error" action={{ label: t('common.retry'), onClick: grants.retry }}>{t('extension.settings.permissionsReadFailed')}</InlineFeedback>}
-    <SettingGroup title={t('extension.access.sites')}>
-      {all && <button type="button" className={s.siteButton} onClick={() => c.openSite('all')}>
-        <SiteRow site={{ id: 'all', name: t('extension.sites.allSites'), domain: '*' }} sub={<span className={s.siteUrl}>{t('extension.privacy.allowed')}</span>} end={<ChevronRight className={s.chevron} size={15} aria-hidden="true" />} />
+    <SettingGroup title={t('extension.settings.sites')} aside={!all && hosts.length ? <CountText text={String(hosts.length)} value={hosts.length} /> : undefined}>
+      {all && <SiteItem site={{ id: 'all', name: t('extension.sites.allSites'), domain: '*' }} sub={t('extension.privacy.allowed')} onClick={() => c.openSite('all')} />}
+      {!all && hosts.map(host => <SiteItem key={host} site={siteOf(c, host)} sub={summary(host)} onClick={() => c.openSite(host)} />)}
+      {!all && <button type="button" className={`${settingRows.row} ${motion.addSite}`} onClick={() => addSite(c)}>
+        <span className={settingRows.icon} aria-hidden="true"><Plus size={16} /></span><span className={settingRows.text}><strong>{t('extension.sites.add')}</strong></span>
       </button>}
-      {!all && hosts.map(host => <button key={host} type="button" className={s.siteButton} onClick={() => c.openSite(host)}>
-        <SiteRow site={siteOf(c, host)} sub={<span className={s.siteUrl}>{summary(host)}</span>} end={<ChevronRight className={s.chevron} size={15} aria-hidden="true" />} />
-      </button>)}
-      {!all && !hosts.length && <p className={s.empty}>{t('extension.sites.empty')}</p>}
-      {!all && <button type="button" className={s.addRow} onClick={() => addSite(c)}><span className={s.addMark} aria-hidden="true"><Plus size={14} /></span>{t('extension.sites.add')}</button>}
-      {!all && <button type="button" className={s.addRow} aria-haspopup="dialog" onClick={() => setSocialUi({ allSites: true })}><span className={s.addMark} aria-hidden="true"><Globe2 size={13} /></span>{t('extension.sites.allowAll')}</button>}
     </SettingGroup>
-  </div>;
+  </>;
+}
+
+/** One site in the list: its logo, its name over what runs there, and the chevron into its details. */
+function SiteItem({ site, sub, onClick }: { site: Site; sub: ReactNode; onClick: () => void }) {
+  return <button type="button" className={`${settingRows.row} ${motion.siteItem}`} onClick={onClick}>
+    <SiteLogo site={site} />
+    <span className={settingRows.text}><strong>{site.name}</strong><small>{sub}</small></span>
+    <ChevronRight className={s.chevron} size={15} aria-hidden="true" />
+  </button>;
 }
 
 /** site details: the site, its Page interaction and features (the same as the site sheet), token data where the site has a token profile, then Remove site. A site that stops being allowed leaves the page. */

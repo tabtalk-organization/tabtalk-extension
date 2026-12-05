@@ -1,0 +1,7 @@
+/* Appearance in Settings: three 32 × 28 glyph segments on a canvas rail; the chosen one sits on the card surface with a soft ring. */
+.rail { flex:none; display:inline-grid; grid-auto-flow:column; gap:2px; padding:2px; border-radius:var(--ui-radius-m); corner-shape:var(--ui-corner-shape); background:var(--ui-canvas); }
+.rail button { display:grid; place-items:center; width:32px; height:28px; padding:0; border:0; border-radius:var(--ui-radius-s); corner-shape:var(--ui-corner-shape); background:transparent; color:var(--ui-text-secondary); cursor:pointer; transition:background-color .18s var(--ui-ease-feedback), color .18s var(--ui-ease-feedback), box-shadow .18s var(--ui-ease-feedback); }
+.rail button:hover { color:var(--ui-text-primary); }
+.rail button[aria-checked="true"] { background:var(--ui-control-surface); color:var(--ui-text-primary); box-shadow:0 0 0 1px var(--ui-border-soft); }
+.rail button:focus-visible { outline:var(--ui-focus-width) solid var(--ui-text-secondary); outline-offset:var(--ui-focus-offset); }
+@media (prefers-reduced-motion:reduce) { .rail button { transition:none; } }

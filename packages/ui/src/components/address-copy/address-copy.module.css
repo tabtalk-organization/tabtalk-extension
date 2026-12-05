@@ -2,6 +2,6 @@
 .address code { display:flex; flex:1; font-size:var(--ui-type-caption); }
 .address:hover { background:var(--ui-control-hover); }
 .address:active { background:var(--ui-control-recess); }
-.address[data-copied] { color:var(--ui-ink-accent); }
+.address[data-copied] { color:var(--ui-ink-success); }
 .glyph { display:inline-grid; place-items:center; width:12px; height:12px; flex:none; }
 .glyph > * { grid-area:1/1; display:block; }

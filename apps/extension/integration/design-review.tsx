@@ -3,7 +3,8 @@ import { IntegrationIntl } from './intl';
 import React, { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { TabtalkApp } from '../src/features/tabtalk/app/tabtalk-app';
-import { setSocialUi, type ReadKey } from '../src/features/tabtalk/annotations/social-state';
+import { setSocialUi, type PermissionKey, type ReadKey } from '../src/features/tabtalk/annotations/social-state';
+import { LanguageContext } from '../src/features/tabtalk/settings/language-setting';
 import { tabtalkFixtures } from './fixtures';
 import { DanmakuShell, demoPage, demoRooms, demoTabs, demoTalk, type DemoTab } from './danmaku-demo';
 import { demoPacket, demoWallet, demoWalletCommand } from './danmaku-wallet';
@@ -58,8 +59,8 @@ if (scene === 'security') {
 }
 const now = Date.now();
 data.views.push({ id: 'page-github', name: 'tabtalk-organization/tabtalk-extension: Watch tokens alongside friends', kind: 'website', disclosure: 'page', source: 'github.com', url: 'https://github.com/tabtalk-organization/tabtalk-extension', color: '#e9edf0', glyph: 'G' });
-data.messages.push({ id: 'n6', teamId: 'night', author: 'leo', text: 'check out this repo', attachment: { kind: 'asset', assetId: 'page-github', view: data.views.at(-1)! }, time: '14:33', status: 'sent' });
-data.messages.push({ id: 'n7', teamId: 'night', author: 'robin', text: '', attachment: { kind: 'asset', assetId: 'bnblife', view: data.views[0]! }, time: '14:34', status: 'sent' });
+data.messages.push({ id: 'n6', teamId: 'night', author: 'leo', text: 'check out this repo', attachment: { kind: 'asset', assetId: 'page-github', view: data.views.at(-1)! }, timestamp: now - 30_000, time: '14:33', status: 'sent' });
+data.messages.push({ id: 'n7', teamId: 'night', author: 'robin', text: '', attachment: { kind: 'asset', assetId: 'bnblife', view: data.views[0]! }, timestamp: now - 15_000, time: '14:34', status: 'sent' });
 // scene=call: Bring over — Robin calls everyone to Hajimi, Kai calls you to X, and you call Mia to the BNB token, beside a transfer, a page card and a red packet.
 if (scene === 'call') {
   data.messages = data.messages.filter(message => message.id !== 'n7');
@@ -85,8 +86,8 @@ if (params.get('away') === '1') data.teams.find(team => team.id === 'night')!.un
 // Add sites: `select=a.com,b.com` preselects tiles. grant: the sheet for an unauthorized site.
 // Add a squad: two recruiting teams, one pending and one declined join request.
 const lobbyTeam = (id: string, name: string, extra: Partial<RuntimeState['data']['teams'][number]>) => ({ id, name, description: '', owner: `owner-${id}`, ownerName: 'Ann', memberIds: [], memberCount: 2, joined: false, published: true, muted: false, unread: 0, publishedAt: now, recruitmentExpiresAt: now + DAY_MS, ...extra });
-const lobbyTeams = scene === 'lobby' ? [
-  lobbyTeam('l1', 'Night owls', { description: 'New tokens together, busy at night' }),
+const lobbyTeams = scene === 'lobby' || scene === 'report' ? [
+  lobbyTeam('l1', 'Night owls', { description: 'New tokens together, busy at night', listed: true }),
   lobbyTeam('l2', 'Late night trenches', { ownerName: 'Wang', memberCount: 12, requested: true, applicationStatus: 'pending', applicationExpiresAt: now + DAY_MS }),
   lobbyTeam('l3', 'Onchain sleuths', { published: false, applicationStatus: 'rejected', applicationExpiresAt: now + DAY_MS }),
 ] : [];
@@ -97,6 +98,8 @@ if (scene === 'start') {
   night.memberIds = [data.self];
 }
 if (scene === 'shared-tokens') data.messages.forEach((message, index) => { message.timestamp = now - index * HOUR_MS; });
+// scene=search: Search messages, with the two earliest messages from yesterday so the results show two day groups.
+if (scene === 'search') data.messages.filter(message => message.teamId === 'night').slice(0, 2).forEach(message => { message.timestamp = now - 24 * HOUR_MS; });
 const pageAsset = 'BNB Chain:0x924fa68a0fc644485b8df8abfa0a41c2e7744444';
 // danmaku: scene=room opens the BNB token's danmaku sheet (room-slow: just spoke; room-empty: nobody has spoken); hot = Hot; invites = two received
 // team invites in Add a squad; invite = the invite sheet for Kenji; detail = token details with Watching; blocked = Blocked; rooms=off switches danmaku off;
@@ -132,9 +135,11 @@ const rooms = {
   summaries: { [roomKey]: { key: roomKey, site: 'gmgn', count: 23, faces: roomFaces, at: now } },
   blocked: scene === 'blocked' ? [stranger('toshi-0x52aa', 'Toshi'), stranger('ivy-0xa8f0', 'Ivy')] : [], invites, acceptInvites: params.get('accept') !== '0', avatars: {},
 } satisfies RuntimeState['rooms'];
+// scene=favorites: two saved sites and two saved pages, the open tab's page among them (saved=0: nothing saved yet).
+const savedFavorites = { sites: ['gmgn.ai', 'dexscreener.com'], pages: [{ url: gmgnPage, title: '币安人生' }, { url: 'https://dexscreener.com/solana/so11111111111111111111111111111111111111112', title: 'WIF / SOL' }] };
 // danmaku is reached the way a person does: the danmaku bar above the composer opens the token's danmaku sheet over the chat.
 const openDanmaku = '币安人生 Danmaku';
-const defaultClicks: Record<string, string> = { room: openDanmaku, 'room-slow': openDanmaku, 'room-empty': openDanmaku, hot: 'Squad menu,Hot', interaction: 'Squad menu,Settings,Page interaction', invite: `${openDanmaku},Kenji,Invite to squad` };
+const defaultClicks: Record<string, string> = { search: 'Search messages', room: openDanmaku, 'room-slow': openDanmaku, 'room-empty': openDanmaku, hot: 'Squad menu,Trending tokens', favorites: 'Squad menu,My favorites', interaction: 'Squad menu,Settings,Page interaction', settings: 'Squad menu,Settings', privacy: 'Squad menu,Settings,Privacy & data', perm: 'Squad menu,Settings,Privacy & data', about: 'Squad menu,Settings,Privacy & data,Back,About Tabtalk', report: 'Squad menu,Add a squad,Discover squads,Night owls,Report squad', invite: `${openDanmaku},Kenji,Invite to squad` };
 /** Clicks through the UI by visible text or aria-label: `clicks=Settings,Privacy & data`. */
 const clicks = (params.get('clicks') ?? defaultClicks[scene] ?? '').split(',').filter(Boolean);
 async function clickThrough() {
@@ -154,7 +159,7 @@ function Review() {
     account: { wallet: null, id: data.self, nickname: 'Test member', bio: '', tags: data.people.find(person => person.id === data.self)?.tags ?? [], avatarId: null, matrixId: '@review:example.test', revision: 0, acceptTeamInvites: params.get('accept') !== '0' }, data,
     drafts: scene === 'ref' ? { night: { value: { text: 'volume is huge here', ref: { target: { kind: 'quote', exact: '24h volume $1.2M, holders 3,412', prefix: '', suffix: '' }, caption: '24h volume $1.2M, holders 3,412', view: data.views[0]! } }, revision: 1 } } as never : scene === 'draft' ? { night: { value: { text: 'look at this', attachment: { kind: 'asset', assetId: 'page-github', view: data.views.at(-1)! } }, revision: 1 } } as never : {},
     rooms, tokens: hotNames,
-    preferences: { toured: params.get('tour') !== '1', rooms: {}, share: params.get('share') !== '0' && on.includes('share'), siteInteraction, current: 'night', notifications: params.get('notify') === 'off' ? 'off' : 'all', notificationPreview: true, hiddenStickies: scene === 'stickies' ? ['k5'] : [] },
+    preferences: { toured: params.get('tour') !== '1', rooms: {}, share: params.get('share') !== '0' && on.includes('share'), siteInteraction, current: 'night', notifications: params.get('notify') === 'off' ? 'off' : 'all', notificationPreview: true, hiddenStickies: scene === 'stickies' ? ['k5'] : [], ...(scene === 'favorites' && params.get('saved') !== '0' ? { favorites: savedFavorites } : {}) },
     ...(scene === 'danmaku-panel' ? { wallet: demoWallet(now) } : {}),
     remoteTeams: [], lobbyTeams, config: { websiteUrl: 'https://example.test', signupDifficulty: 0 },
     invitations: {},
@@ -216,6 +221,8 @@ function Review() {
     if (name === 'signal-settings-get') return signalConfig.current as T;
     if (name === 'signal-sites-get') return {} as T;
     if (name === 'signal-settings') { signalConfig.current = normalizeSignalSettings({ ...signalConfig.current, ...(payload?.settings as object) }); return signalConfig.current as T; }
+    // Hot search: name prefixes among the board's tokens, as the token directory answers.
+    if (name === 'token-search') { const q = String(payload?.q ?? '').toLowerCase(); return { assets: q ? hotRows.filter(row => hotNames[row.key.slice('token:'.length)]!.name.toLowerCase().startsWith(q)).map(row => row.key.slice('token:'.length)) : [] } as T; }
     if (name === 'devices') return { devices: [{ id: 'review-current', label: 'Chrome · This device', createdAt: now, current: true }, { id: 'review-other', label: 'A second device with a deliberately long descriptive name', createdAt: now - DAY_MS, current: false }] } as T;
     if (name === 'cache-usage') {
       if (scene === 'cache-read-error' && cache.current.reads++ === 0) throw new Error('Synthetic cache read failure');
@@ -270,6 +277,8 @@ function Review() {
     if (scene === 'add-site') setSocialUi({ site: { select: params.get('select')?.split(',').filter(Boolean) } });
     if (scene === 'grant') setSocialUi({ grant: true });
     if (scene === 'read') setSocialUi({ read: (params.get('read') ?? 'share') as ReadKey });
+    // scene=perm: Privacy & data with one permission's drawer up (perm=sites|notifications|tabs|tabGroups).
+    if (scene === 'perm') setTimeout(() => setSocialUi({ permission: (params.get('perm') ?? 'sites') as PermissionKey }), 2400);
   }, []);
   // The panel inside the demo's browser window (an iframe, so sheets, dialogs and toasts stay in the panel as in Chrome); the window drives it by messages.
   React.useEffect(() => {
@@ -286,6 +295,8 @@ function Review() {
   if (scene === 'danmaku-panel') return <div style={{ height: '100dvh', width: '100%', overflow: 'hidden' }}>
     <TabtalkApp live={{ state, command, openPage: async () => {}, page: demoPage(tab, site, interactive, pageCapabilities), danmaku: danmakuSettings } as LivePort} />
   </div>;
-  return <div style={{ height: '100dvh', width: `${params.get('w') ?? 380}px`, boxShadow: '1px 0 0 #ddd', transform: 'translateZ(0)', overflow: 'hidden' }}><TabtalkApp live={{ state, command, openPage: async () => {}, page, danmaku: danmakuSettings, update: params.get('update') ? { ready: params.get('update')! } : undefined } as LivePort} /></div>;
+  // The panel never runs wider than the window: a 320px window shows a 320px panel, as Chrome's side panel would.
+  return <div style={{ height: '100dvh', width: `min(${params.get('w') ?? 380}px, 100vw)`, boxShadow: '1px 0 0 #ddd', transform: 'translateZ(0)', overflow: 'hidden' }}><TabtalkApp live={{ state, command, openPage: async () => {}, page, danmaku: danmakuSettings, update: params.get('update') ? { ready: params.get('update')! } : undefined } as LivePort} /></div>;
 }
-createRoot(document.getElementById('root')!).render(scene === 'danmaku-modes' ? <DanmakuShell /> : <IntegrationIntl><Review /></IntegrationIntl>);
+const reviewLocale = params.get('locale') === 'zh-CN' ? 'zh-CN' : 'en';
+createRoot(document.getElementById('root')!).render(scene === 'danmaku-modes' ? <DanmakuShell /> : <IntegrationIntl><LanguageContext.Provider value={{ state: { preference: 'auto', locale: reviewLocale }, connected: true, save: async () => {} }}><Review /></LanguageContext.Provider></IntegrationIntl>);

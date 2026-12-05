@@ -44,13 +44,28 @@ const feedItems = [
   { id: 'feed-sending', timestamp: now + 300_000, packet: { ...teamDetail, packet: { ...teamPacket, id: '0x' + 'd'.repeat(64), status: 'pending' as const, claimedCount: 0, createdAt: now + 300_000 }, blessing: 'Just sent', eligibility: 'unavailable' } },
   { id: 'feed-failed', timestamp: now + 320_000, packet: { ...teamDetail, packet: { ...teamPacket, id: '0x' + 'a'.repeat(64), status: 'failed' as const, claimedCount: 0, createdAt: now + 320_000 }, blessing: 'Did not send', eligibility: 'unavailable' } },
 ];
+// scene=recovery: one unfinished ledger operation per card state, so every status, sentence and single action can be reviewed together.
+const recoveryOrder = (id: string, status: 'quoted' | 'submitted' | 'failed' | 'expired') => ({ id: '0x' + id.repeat(64), accountId: tabtalkFixtures.self, payer: address, recipient, kind: 'transfer' as const, status, amount: String(50n * unit), createdAt: now, expiresAt: now + 300000, confirmedAt: null, transactionHash: null, configVersion: 1, deployment, payload: { kind: 'transfer' as const, recipient, amount: String(50n * unit) } });
+const relay = (state: 'submitted' | 'uncertain' | 'cancelled' | 'included', fundsReserved = false) => ({ requestId: 'fixture-relay', state, fundsReserved, transactionHash: state === 'included' ? '0x' + 'a'.repeat(64) : null, updatedAt: now, expiresAt: now + 300000 });
+const recovery = { nextCursor: null, items: [
+  { order: recoveryOrder('1', 'submitted'), relay: relay('submitted'), canResume: false },
+  { order: recoveryOrder('2', 'submitted'), relay: relay('uncertain'), canResume: false },
+  { order: recoveryOrder('3', 'submitted'), relay: relay('cancelled', true), canResume: false },
+  { order: recoveryOrder('4', 'submitted'), relay: relay('included'), canResume: false },
+  { order: recoveryOrder('5', 'failed'), relay: null, canResume: false },
+  { order: recoveryOrder('6', 'expired'), relay: null, canResume: false },
+  { order: recoveryOrder('7', 'quoted'), relay: null, canResume: true },
+] };
 function initial(): WalletState {
-  const phase = (scene === 'done' ? 'confirmed' : scene === 'flow' ? 'password' : ['review', 'password', 'pending', 'failed'].includes(scene) ? scene : 'review') as PaymentPhase;
+  // Home and closed carry a payment still settling, so the in-progress card is part of what they show.
+  const phase = (scene === 'done' ? 'confirmed' : scene === 'flow' ? 'password' : ['home', 'closed'].includes(scene) ? 'pending' : ['review', 'password', 'pending', 'failed'].includes(scene) ? scene : 'review') as PaymentPhase;
   const input = { kind: 'transfer' as const, recipient, amount: String(50n * unit) };
   return { address, availability: scene === 'closed' ? 'closed' : scene === 'locked' ? 'locked' : scene === 'offline' ? 'offline' : scene === 'loading' ? 'loading' : 'ready', preferences: { smallPayments: false, hideAmounts: false }, openedNotice: false,
     config: { enabled: scene !== 'closed', version: 1, deployment, dailySponsoredLimit: 50, quickPay: { single: String(20n * unit), daily: String(100n * unit) }, tips: { options: ['500000', '2000000', '5000000'], max: '400000000' }, minimumLiquidity: String(BigInt(SECOND_MS) * unit), updatedAt: now },
-    balance: { address, token: deployment.token, chainId: 56, balance: String(4200n * unit), blockNumber: '1200' },
+    // The tip sheet is reviewed with a balance that covers its quick amounts; elsewhere the balance is 4,200 TABS.
+    balance: { address, token: deployment.token, chainId: 56, balance: String((scene === 'tip' ? 12_000_000n : 4200n) * unit), blockNumber: '1200' },
     records: { items: [], nextCursor: null },
+    ...(scene === 'recovery' ? { recovery } : {}),
     payment: { id: '0x' + 'b'.repeat(64), input, phase, passwordRequired: true, total: input.amount, ...(phase === 'failed' ? { error: 'CHAIN_REVERTED' } : {}), order: { id: '0x' + 'b'.repeat(64), accountId: tabtalkFixtures.self, payer: address, recipient, kind: 'transfer', status: phase === 'failed' ? 'failed' : phase === 'pending' ? 'submitted' : phase === 'confirmed' ? 'confirmed' : 'quoted', amount: input.amount, createdAt: now, expiresAt: now + 300000, confirmedAt: phase === 'confirmed' ? now : null, transactionHash: null, configVersion: 1, deployment, payload: input } },
   };
 }

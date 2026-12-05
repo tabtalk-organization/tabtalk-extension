@@ -50,8 +50,8 @@ function fixture({ retention = 7 } = {}) {
         useRef(value) { const index = cursor++; return hooks[index] ??= { current: value }; },
         useState(value) { const index = cursor++; if (!(index in hooks)) hooks[index] = value; return [hooks[index], next => { hooks[index] = next; }]; },
       };
-      if (name === '@tabtalk/i18n') return { message, errorMessage, failureText };
-      if (name === 'use-intl') return { useTranslations: () => key => key };
+      if (name === '@tabtalk/i18n') return { message, errorMessage, failureText, localeOrEnglish: value => value };
+      if (name === 'use-intl') return { useTranslations: () => key => key, useLocale: () => 'en' };
       if (name === '../ui/text') return { useText: () => text };
       if (name === './retention') return retentionRules;
       if (name === '../ui/use-saving-switch') return { useSavingSwitch: checked => ({ checked, pending: false, busy: false, refused: 0, save: async () => {} }) };

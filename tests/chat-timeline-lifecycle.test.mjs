@@ -50,6 +50,7 @@ function chat(messages, payments = [], overrides = {}) {
   const flights = new SendFlights();
   const { interleaveTimed } = productionModules(timers)('apps/extension/src/domain/chat/order.ts');
   const { mergeSignalRuns } = productionModules(timers)('apps/extension/src/domain/annotations/signal-runs.ts');
+  const { dayKey, dayLabel } = productionModules(timers)(`${base}day-label.ts`);
   const input = { closest: () => ({}), checkVisibility: () => false };
   let refs = 0;
   const context = {
@@ -59,13 +60,13 @@ function chat(messages, payments = [], overrides = {}) {
     useMemo: fn => fn(), useCallback: fn => fn, useLayoutEffect() {}, useEffect() {},
     useChatTimeline: () => ({ sendIntent: () => () => false }), unreadMentions: () => [],
     useTopCard: () => undefined, usePageHints: () => [], useAway: () => ({}), showsNewTeam: () => false, NewTeam: 'NewTeam', SendFlights: function () { return flights; },
-    captureComposer: () => ({}), interleaveTimed, mergeSignalRuns, MINUTE_MS: 60 * 1000,
+    captureComposer: () => ({}), interleaveTimed, mergeSignalRuns, dayKey, dayLabel, MINUTE_MS: 60 * 1000,
     s: new Proxy({}, { get: (_, key) => key }), dm: new Proxy({}, { get: (_, key) => key }), navigation: {},
     useDanmaku: () => ({ on: false }), useDanmakuState: () => ({ on: false }), closeDanmaku() {}, followedTabRoomKey: () => undefined,
     ...Object.fromEntries(['MessageItem', 'TeamPaymentCard', 'PageHintRow', 'SendFlightContext', 'ReactionStage', 'ChatHeader', 'FollowBar', 'WatchStrip', 'MoreTeamPayments', 'AnimatePresence', 'FloatingDate', 'Composer', 'ReadonlyDraft', 'RoomPane', 'RoomComposer'].map(name => [name, name])),
     ...overrides,
   };
-  const Chat = execute(declarations('chat.tsx', ['groupWindow', 'continues', 'dayKey', 'dayLabel', 'Chat']), 'Chat', context);
+  const Chat = execute(declarations('chat.tsx', ['groupWindow', 'continues', 'Chat']), 'Chat', context);
   const c = { currentMessages: messages, data: { self: 'self' }, current: 'team', screen: 'chat', canWrite: true, live: { command: async () => {}, state: { remoteTeams: [], rooms: {} } }, ...overrides.c };
   const tree = Chat({ c, clearJump() {} });
   return { tree, flights, send: nodes(tree, n => n.type === 'Composer')[0].props.onSend };

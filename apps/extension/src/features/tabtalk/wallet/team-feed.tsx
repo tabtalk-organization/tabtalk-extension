@@ -6,7 +6,7 @@ import { motion, useReducedMotion } from 'motion/react';
 import { clockTime, localeOrEnglish } from '@tabtalk/i18n';
 import { personFor } from '../../../domain/account/model';
 import { PersonAvatar, Token } from '../ui/primitives';
-import { CountText, Pending, DrawnCheck, Swap } from '../ui/motion-details';
+import { CountText, DrawnCheck, Swap } from '../ui/motion-details';
 import { TABS } from './payment-sheet';
 import m from '../app/tabtalk.module.css';
 import type { ApiResult } from '../../../runtime/transport/api';
@@ -15,6 +15,7 @@ import { TabsAmount } from './amount';
 import type { PaymentPhase, WalletPayment } from '../../../domain/wallet/model';
 import { Button } from '@tabtalk/ui/button';
 import { Envelope, PacketCard, PacketDetail } from './packet';
+import { StatusPill } from './funds-ui';
 import h from '../annotations/page-hint.module.css';
 import s from './wallet.module.css';
 
@@ -73,6 +74,8 @@ export function TeamPaymentCard({ c, item }: { c: TabtalkController; item: TeamP
   const t = useTranslations();
   if (item.level) return <p className={s.levelEvent}>{t('extension.wallet.level')} · Lv{item.level}</p>;
   if (item.packet) return <PacketEntry c={c} packet={item.packet} timestamp={item.timestamp} />;
+  // A transfer between two teammates is not mine to act on: one quiet centred hint, not a card that competes with the conversation.
+  if (item.transfer && item.transfer.accountId !== c.data.self && item.transfer.recipientId !== c.data.self) return <TransferHint c={c} transfer={item.transfer} timestamp={item.timestamp} />;
   if (item.transfer) return <PaymentRow c={c} author={item.transfer.accountId} timestamp={item.timestamp}><TransferCard c={c} transfer={item.transfer} timestamp={item.timestamp} /></PaymentRow>;
   return null;
 }
@@ -120,19 +123,34 @@ function PaymentRow({ c, author, timestamp, children }: { c: TabtalkController; 
   </div>;
 }
 
-/** The token, the amount and who it went to; the foot names it and settles from Transferring to a drawn check and Received. */
+type TransferState = 'done' | 'failed' | 'sending';
+const transferState = (transfer: NonNullable<TeamPaymentItem['transfer']>): TransferState => transfer.status === 'confirmed' ? 'done' : transfer.status === 'failed' || transfer.status === 'expired' ? 'failed' : 'sending';
+
+/** "Robin sent Leo 12 TABS" as a timeline hint, the same pill and arrival as a claim note; a check once it arrived, a turning ring until then. */
+function TransferHint({ c, transfer, timestamp }: { c: TabtalkController; transfer: NonNullable<TeamPaymentItem['transfer']>; timestamp: number }) {
+  const t = useTranslations(), reduced = useReducedMotion(), [arriving] = useState(() => Date.now() - timestamp < 5_000), state = transferState(transfer);
+  const name = (id: string | null) => personFor(c.people, id, t('common.member'), t('common.deletedMember')).name;
+  return <motion.div className={h.row} data-transfer-hint initial={!arriving ? false : reduced ? { opacity: 0 } : { opacity: 0, y: 8, scale: .96 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ type: 'spring', stiffness: 420, damping: 34 }}>
+    <span className={h.note} data-pending={state === 'sending' || undefined}>
+      <span className={`${h.open} ${s.hintBody}`}><Token view={TABS} size="xs" /><span className={h.text}>{t.rich('extension.wallet.transferBetween', { from: name(transfer.accountId), to: name(transfer.recipientId), b: chunks => <b className={s.hintName}>{chunks}</b> })} <TabsAmount value={transfer.amount} /></span>
+        {state === 'done' && <Check className={s.hintDone} aria-label={t('extension.wallet.arrived')} />}{state === 'failed' && <span className={s.failGlyph} aria-label={t('extension.wallet.failedTitle')}><X /></span>}</span>
+    </span>
+  </motion.div>;
+}
+
+/** The token, the amount and who it went to; the foot names it and settles from Processing to a drawn check and Received. */
 function TransferCard({ c, transfer, timestamp }: { c: TabtalkController; transfer: NonNullable<TeamPaymentItem['transfer']>; timestamp: number }) {
   const t = useTranslations(), reduced = useReducedMotion();
   // It rises in when it has just been sent or just arrived, however long its quote sat on the confirm step.
   const [arriving] = useState(() => Date.now() - timestamp < 5_000), [settled] = useState(transfer.status === 'confirmed');
   // Everyone in the squad reads it the same way: the row already shows who paid, the line says to whom.
   const line = transfer.recipientId === c.data.self ? t('extension.wallet.transferToYou') : t('extension.wallet.transferTo', { name: personFor(c.people, transfer.recipientId, t('common.member'), t('common.deletedMember')).name });
-  const state = transfer.status === 'confirmed' ? 'done' : transfer.status === 'failed' || transfer.status === 'expired' ? 'failed' : 'sending';
+  const state = transferState(transfer);
   return <motion.div className={s.transferCard} data-state={state} initial={arriving && !reduced ? { opacity: 0, y: 14, scale: .96 } : false} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ type: 'spring', stiffness: 360, damping: 30 }}>
     <span className={s.transferTop}><Token view={TABS} size="card" /><span><strong><TabsAmount value={transfer.amount} /></strong><small>{line}</small></span></span>
-    <span className={s.transferFoot}><span>TABS {t('extension.wallet.transfer')}</span><span className={s.status} data-state={state}>
-      {state === 'done' ? settled ? <Check className={s.settled} /> : <DrawnCheck size="sm" /> : state === 'sending' ? <Pending /> : <span className={s.failGlyph}><X /></span>}
-      <Swap k={state}>{t(state === 'done' ? 'extension.wallet.arrived' : state === 'failed' ? 'extension.wallet.recoveryFailed' : 'extension.wallet.sending')}</Swap>
-    </span></span>
+    <span className={s.transferFoot}><span>{t('extension.wallet.transfer')}</span>{state === 'sending' ? <StatusPill tone="pending">{t('extension.wallet.processing')}</StatusPill> : <span className={s.status} data-state={state}>
+      {state === 'done' ? settled ? <Check className={s.settled} /> : <DrawnCheck size="sm" /> : <span className={s.failGlyph}><X /></span>}
+      <Swap k={state}>{t(state === 'done' ? 'extension.wallet.arrived' : 'extension.wallet.failedTitle')}</Swap>
+    </span>}</span>
   </motion.div>;
 }

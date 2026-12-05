@@ -92,6 +92,7 @@ function production(overrides = {}) {
   modules['@tabtalk/ui/sheet'] = load('packages/ui/src/components/sheet/sheet.tsx');
   modules['../ui/text'] = load('apps/extension/src/features/tabtalk/ui/text.ts');
   modules['../ui/empty-state'] = load('apps/extension/src/features/tabtalk/ui/empty-state.tsx');
+  modules['./retention'] = load('apps/extension/src/features/tabtalk/teams/retention.ts');
   return { ...load('apps/extension/src/features/tabtalk/teams/team-start.tsx'), frames };
 }
 
@@ -112,7 +113,7 @@ async function fixture(t, { page = false, form = false, pending = false, prompt,
   function App() {
     const [joinPrompt, setJoinPrompt] = React.useState(page || form ? undefined : initialPrompt);
     c.joinPrompt = joinPrompt; c.setJoinPrompt = value => { calls.push(['prompt', value]); setJoinPrompt(value); };
-    return h(React.Fragment, {}, form ? h(components.TeamStartForm, { c }) : showPage && h(components.JoinPage, { c }), !form && h(components.JoinSheet, { c }));
+    return h(React.Fragment, {}, form ? h(components.TeamCreate, { c }) : showPage && h(components.JoinPage, { c }), !form && h(components.JoinSheet, { c }));
   }
   await act(async () => root.render(h(App)));
   t.after(async () => { await act(async () => root.unmount()); container.remove(); });

@@ -9,10 +9,13 @@ export type InputProps = Omit<ComponentPropsWithRef<"input">, "type"> & {
   leadingIcon?: ReactNode;
 };
 
-/** Native value, composition, validation and form behavior pass through unchanged. `ref` is the input. */
+/**
+ * Native value, composition, validation and form behavior pass through unchanged. `ref` is the input;
+ * `className` is the field surface, so layout (width, margin, height) applies to the whole field. Style the text with `.yourClass input`.
+ */
 export function Input({ className, leadingIcon, type = "text", ...props }: InputProps) {
-  return <span className={styles.inputSurface} data-slot="input">
+  return <span className={clsx(styles.inputSurface, className)} data-slot="input">
     {leadingIcon && <span className={styles.leadingIcon} aria-hidden="true">{leadingIcon}</span>}
-    <input {...props} type={type} className={clsx(styles.input, className)} />
+    <input {...props} type={type} className={styles.input} />
   </span>;
 }

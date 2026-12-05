@@ -8,7 +8,7 @@ import { ArrowUp, Check, Gift, ImageIcon, Plus, Pencil, X } from 'lucide-react';
 import { IconButton } from '@tabtalk/ui/button';
 import { prepareImage } from '@tabtalk/ui/lib/image';
 import { ImageEditor } from '../media/image-editor-lazy';
-import { DraftConflict } from '../feedback/draft-conflict';
+import { ComposerNotice } from '../feedback/draft-conflict';
 import { AssetCard } from '../assets/asset-card';
 import { EditLine, ReplyLine, composerStyles as refStyles } from './composer-social';
 import { assetView } from '../../../domain/assets/model';
@@ -155,6 +155,15 @@ export function Composer({ c, inputRef, onSend }: { c: TabtalkController; inputR
     return live.onCaptured(({ src, teamId }) => attach({ kind: 'image', src, name: t('extension.copy.screenshotName') }, teamId));
   }, [live, attach, t]);
   const pendingShare = live.state.pendingShare && (!live.state.pendingShareTeamId || live.state.pendingShareTeamId === c.current) ? live.state.pendingShare : undefined;
+  const wrap = useRef<HTMLDivElement>(null);
+  // Bottom notices rise above the composer, however tall its drafts make it, so they never cover what is being typed.
+  useEffect(() => {
+    const element = wrap.current, app = element?.closest<HTMLElement>('[data-tabtalk-app]');
+    if (!element || !app) return;
+    const observer = new ResizeObserver(() => app.style.setProperty('--ui-toast-inset-bottom', `${element.offsetHeight + 4}px`));
+    observer.observe(element);
+    return () => { observer.disconnect(); app.style.removeProperty('--ui-toast-inset-bottom'); };
+  }, []);
   return <>
     {editingImage && <ImageEditor src={editingImage.src} name={editingImage.name} teamId={editingImage.teamId} command={c.live.command} onClose={() => setEditingImage(undefined)} onSave={async src => {
       await c.live.command('image-draft-save', { accountId: editingImage.accountId, teamId: editingImage.teamId, source: editingImage.src, draftRevision: editingImage.revision, src });
@@ -166,7 +175,7 @@ export function Composer({ c, inputRef, onSend }: { c: TabtalkController; inputR
     </div>}
     {mention.picker}
     {!edited && <DanmakuBar c={c} />}
-    <div className={s.composerWrap}>
+    <div ref={wrap} className={s.composerWrap}>
       <VisuallyHidden role="status">{queue ? t('extension.dynamic.sendPacingStatus', { count: queue.count }) : ''}</VisuallyHidden>
       <div className={s.composer} data-composer-surface data-dragging={dragging || undefined}
         onDragOver={dragOver} onDragLeave={event => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setDragging(false); }} onDrop={drop}>
@@ -174,9 +183,9 @@ export function Composer({ c, inputRef, onSend }: { c: TabtalkController; inputR
           <EditLine original={edited} />
           <IconButton size="sm" variant="quiet" className={refStyles.remove} label={t('extension.copy.cancelEdit')} onClick={() => c.setEditing(undefined)}><StateGlyph state={t('extension.copy.cancelEdit')}><X size={14} /></StateGlyph></IconButton>
         </div> : <>
-        <DraftConflict c={c} />
+        <ComposerNotice c={c} />
         {c.draft.replyTo && <div className={refStyles.refDraft}>
-          <ReplyLine c={c} original={replyOriginal} text={replyText} fragment={quotedFragment(replyOriginal, c.draft.replyRange)} />
+          <ReplyLine c={c} original={replyOriginal} text={replyText} fragment={quotedFragment(replyOriginal, c.draft.replyRange)} tagged />
           <IconButton size="sm" variant="quiet" className={refStyles.remove} label={t('extension.copy.cancelReply')} onClick={() => c.updateDraft({ replyTo: undefined, replyRange: undefined })}><StateGlyph state={t('extension.copy.cancelReply')}><X size={14} /></StateGlyph></IconButton>
         </div>}
         {c.draft.attachment?.kind === 'asset' && (draftAsset

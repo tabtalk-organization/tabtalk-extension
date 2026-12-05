@@ -100,12 +100,13 @@ function HotRow({ c, row, rank, climbed, onOpen }: { c: TabtalkController; row: 
       <strong><span id={name} className={d.hotToken}><TokenName c={c} view={view} /></span>{here && <span className={d.here}>{t('extension.hot.here')}</span>}</strong>
     </span>
     <Faces c={c} people={stats.faces} />
-    <span className={d.hotNum} data-rising={row.rise ? '' : undefined}>
-      <b><Count value={stats.count} /></b>
-      <small>
-        <span data-unit>{t('extension.hot.watchingShort')}</span>
-        <span data-up aria-label={row.rise ? t('extension.hot.riseLabel', { count: row.rise }) : undefined}>↑<Count value={row.rise ?? 0} /></span>
-      </small>
+    <span className={d.hotNum}>
+      <span className={d.hotCount}>
+        <AnimatePresence initial={false}>{row.rise ? <motion.span key="rise" className={d.rise} aria-label={t('extension.hot.riseLabel', { count: row.rise })}
+          initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={reduced ? motionPresets.reduced : motionPresets.feedback}>↑<Count value={row.rise} /></motion.span> : null}</AnimatePresence>
+        <b><Count value={stats.count} /></b>
+      </span>
+      <small>{t('extension.hot.watchingShort')}</small>
     </span>
   </motion.div>;
 }

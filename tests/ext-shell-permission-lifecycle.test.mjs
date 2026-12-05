@@ -38,7 +38,7 @@ function fixture() {
   const events = new Set(), calls = [], notices = [], requests = [];
   const api = {
     useTranslations: () => key => key,
-    useTextState: () => react.useState(''),
+    useTextState: () => react.useState(''), useText: () => value => typeof value === 'string' ? value : value?.key ?? '',
     message: key => key, errorMessage: error => error?.message ?? 'common.error',
     MessageError: class extends Error {},
     broadOrigin: value => value === '<all_urls>', grantedHost: value => /^https:\/\/([^/]+)\/\*$/.exec(value)?.[1],
@@ -193,9 +193,9 @@ test('only the latest grants refresh can publish; read failure has a working ret
   hook.unmount(); assert.equal(f.events.size, 0);
 });
 
-test('site settings render the existing retry feedback on grants read failure', async () => {
+test('the site list renders the existing retry feedback on grants read failure', async () => {
   const f = fixture(); f.api.getHostPermissions = async () => { throw new Error('offline'); };
-  const hook = f.mount(f.load('settings/sites.tsx').SitesSettings); hook.render({ c: f.c }); await drain();
+  const hook = f.mount(f.load('settings/sites.tsx').SiteList); hook.render({ c: f.c }); await drain();
   const feedback = find(hook.render({ c: f.c }), 'InlineFeedback'); assert.equal(feedback.props.action.label, 'common.retry');
   f.api.getHostPermissions = async () => []; feedback.props.action.onClick(); hook.render({ c: f.c }); await drain();
   assert.equal(find(hook.render({ c: f.c }), 'InlineFeedback'), undefined);
@@ -266,12 +266,14 @@ async function privacy(f) {
   f.api.notificationsGranted = async () => true;
   f.c.favorites = { sites: [], pages: [] };
   f.c.setConfirmation = value => { f.confirmation = value; };
-  const hook = f.mount(f.load('settings/privacy.tsx').Privacy);
+  f.social.setSocialUi({ permission: 'notifications' });
+  const hook = f.mount(f.load('settings/privacy.tsx').PermissionSheet);
   hook.render({ c: f.c }); await drain();
+  // Revoke closes the drawer before confirming; each attempt opens it again.
   const revoke = () => {
+    f.social.setSocialUi({ permission: 'notifications' });
     const tree = hook.render({ c: f.c });
-    const card = nodes(tree, node => node.type === 'section' && node.props['aria-label'] === 'extension.privacy.perm_notifications')[0];
-    find(card, 'Button').props.onClick();
+    find(tree, 'Button').props.onClick();
     return f.confirmation.confirm;
   };
   return { hook, revoke };

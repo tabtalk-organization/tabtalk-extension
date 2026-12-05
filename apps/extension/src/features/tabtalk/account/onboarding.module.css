@@ -11,7 +11,6 @@
 .segments li[data-state="current"]::after { transform:scaleX(1); }
 .segments li[data-state="done"]::after { transform:scaleX(1); background:var(--ui-accent); }
 .progressLabel { display:flex; align-items:center; gap:6px; flex-shrink:0; font-size:var(--ui-type-footnote); line-height:16px; font-weight:500; color:var(--ui-text-primary); }
-.progressLabel b { font:500 var(--ui-type-caption)/16px var(--ui-font-mono); color:var(--ui-text-secondary); font-variant-numeric:tabular-nums; }
 
 .body[hidden] { display:none; }
 .body { flex:1; min-height:0; overflow:auto; display:flex; flex-direction:column; padding:24px 20px 20px; animation:stepEnter .42s var(--ui-ease-feedback) both; }
@@ -26,11 +25,16 @@
 /* Welcome: the solid header of every step, then a sky band carrying the landing film's Share viewing card, the heading arriving
    letter by letter. The band fades in under the header and out above the heading; it drifts against the pointer while
    the card tilts toward it (--px/--py, -1…1), so depth comes from parallax, not shadow. */
-.welcomeHero { --px:0; --py:0; position:relative; isolation:isolate; flex:1; display:grid; place-items:center; min-height:316px; margin:-24px -20px 0; padding:20px; perspective:900px; }
+/* The band takes the height left over; short panels drop the card's lower rows (they still sort
+   underneath), then the card, so the actions always stay on the first screen. */
+.welcomeHero { --px:0; --py:0; --art-dim:light-dark(transparent, rgb(0 0 0 / 28%)); position:relative; isolation:isolate; flex:1 1 0; display:grid; place-items:center; min-height:96px; margin:-24px -20px 0; padding:20px; perspective:900px; container:hero / size; }
+.welcome { min-height:0; }
 .sky { position:absolute; inset:0; z-index:-1; overflow:hidden; mask-image:linear-gradient(transparent, #000 18%, #000 72%, transparent); animation:artIn .8s var(--ui-ease-feedback) both; }
 .sky::before { content:""; position:absolute; inset:-8%; background:url('/art/team.webp') center 30% / cover no-repeat; translate:calc(var(--px) * -10px) calc(var(--py) * -8px); animation:drift 23s ease-in-out infinite alternate; }
-.tilt { transform:translate3d(calc(var(--px) * 6px), calc(var(--py) * 5px), 0) rotateX(calc(var(--py) * -5deg)) rotateY(calc(var(--px) * 6deg)); will-change:transform; }
-.watchCard { --step:76px; width:300px; max-width:100%; border-radius:var(--ui-radius-xl); corner-shape:var(--ui-corner-shape); background:var(--ui-canvas); overflow:hidden; animation:rise .7s var(--ui-ease-feedback) .2s both; }
+/* Dark appearance dims the daylight art so it sits in the dark canvas. */
+.sky::after { content:""; position:absolute; inset:0; background:var(--art-dim); }
+.tilt { width:min(300px, 100%); transform:translate3d(calc(var(--px) * 6px), calc(var(--py) * 5px), 0) rotateX(calc(var(--py) * -5deg)) rotateY(calc(var(--px) * 6deg)); will-change:transform; }
+.watchCard { --step:76px; width:min(300px, 100%); border-radius:var(--ui-radius-xl); corner-shape:var(--ui-corner-shape); background:var(--ui-canvas); overflow:hidden; animation:rise .7s var(--ui-ease-feedback) .2s both; }
 .watchHead { display:flex; align-items:center; gap:8px; height:48px; padding:0 14px; }
 .watchHead img { width:24px; height:24px; border-radius:var(--ui-radius-s); corner-shape:var(--ui-corner-shape); }
 .watchHead b { font-size:var(--ui-type-body); line-height:18px; font-weight:600; white-space:nowrap; }
@@ -41,9 +45,9 @@
 .watchToken { position:relative; flex:none; width:38px; height:38px; }
 .watchToken img:first-child { width:100%; height:100%; border-radius:50%; object-fit:cover; }
 .watchToken img+img { position:absolute; right:-2px; bottom:-2px; box-sizing:border-box; width:38%; height:38%; padding:3.5%; border-radius:50%; object-fit:contain; --token-chain-fill:#000; background:var(--token-chain-fill); box-shadow:0 0 0 1.5px var(--ui-canvas); }
-.watchName { display:flex; flex-direction:column; gap:3px; min-width:0; }
-.watchName b { font-size:var(--ui-type-body); line-height:18px; font-weight:600; }
-.watchName small { display:flex; align-items:center; gap:5px; font-size:var(--ui-type-caption); line-height:14px; color:var(--ui-text-secondary); white-space:nowrap; }
+.watchName { flex:1; display:flex; flex-direction:column; gap:3px; min-width:0; padding-inline-end:80px; }
+.watchName b { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:var(--ui-type-body); line-height:18px; font-weight:600; }
+.watchName small { display:flex; align-items:center; gap:5px; min-width:0; overflow:hidden; text-overflow:ellipsis; font-size:var(--ui-type-caption); line-height:14px; color:var(--ui-text-secondary); white-space:nowrap; }
 .watchName small img { width:12px; height:12px; border-radius:3px; }
 .watchMore { position:absolute; right:10px; top:10px; display:grid; grid-auto-flow:column; place-items:center; min-width:26px; height:26px; padding:0 5px; border-radius:var(--ui-radius-pill); background:var(--ui-control-surface); box-shadow:0 0 0 2px var(--ui-canvas); color:var(--ui-text-secondary); font:500 var(--ui-type-caption)/1 var(--ui-font-mono); }
 .watchCount { position:absolute; right:11px; bottom:9px; font-size:var(--ui-type-caption); line-height:14px; font-style:normal; color:var(--ui-text-secondary); font-variant-numeric:tabular-nums; white-space:nowrap; }
@@ -53,8 +57,26 @@
 .watchFace img { width:26px; height:26px; border-radius:50%; object-fit:cover; background:var(--ui-control-surface); box-shadow:0 0 0 2px var(--ui-canvas); }
 .watchFace[data-self] img { box-shadow:0 0 0 2px var(--ui-canvas), 0 0 0 3.5px var(--ui-accent); }
 .arriving { display:inline; }
-.arriving span { display:inline-block; white-space:pre; animation:letterIn .85s var(--ui-ease-feedback) both; animation-delay:calc(.3s + var(--i) * 32ms); }
+/* After the card rules, so the short-panel rows win. */
+@container hero (max-height:275px) { .watchRows { height:calc(var(--step) * 2 - 8px); } }
+@container hero (max-height:199px) { .watchRows { height:calc(var(--step) - 8px); } }
+@container hero (max-height:123px) { .tilt { visibility:hidden; } }
+.arrivingWord { display:inline-block; white-space:nowrap; }
+.arrivingWord span { display:inline-block; animation:letterIn .85s var(--ui-ease-feedback) both; animation-delay:calc(.3s + var(--i) * 32ms); }
 .shell[data-screen="welcome"] .lead,.shell[data-screen="welcome"] .footer { animation:rise .9s var(--ui-ease-feedback) .75s both; }
+/* Back after a sign-out: the heading, reason and actions fade in together, without the letter-by-letter arrival. */
+.welcome:has(.notice) .intro,.welcome .notice { animation:rise .6s var(--ui-ease-feedback) .2s both; }
+.shell[data-screen="welcome"] .welcome:has(.notice) .footer { animation-delay:.3s; animation-duration:.6s; }
+.createLink { align-self:center; color:var(--ui-text-secondary); }
+/* Wide panels keep the text and actions to a readable 420px column under the full-width band. */
+@container onboarding (min-width:520px) { .welcome > :not(.welcomeHero) { width:100%; max-width:420px; margin-inline:auto; } }
+
+/* The runtime's reason for this sign-out, in the page: bold reason, then what the phrase brings back. */
+.notice { display:flex; align-items:flex-start; gap:10px; padding:12px 14px; border-radius:var(--ui-radius-control); corner-shape:var(--ui-corner-shape); background:var(--ui-control-surface); }
+.notice > svg { flex:none; margin-top:2px; color:var(--ui-text-secondary); }
+.notice p { margin:0; font-size:var(--ui-type-callout); line-height:19px; color:var(--ui-text-secondary); text-wrap:pretty; }
+.notice strong { display:block; margin-bottom:1px; font-size:var(--ui-type-body); line-height:20px; font-weight:600; color:var(--ui-text-primary); }
+.notice span { display:block; margin-top:4px; }
 
 /* Recovery phrase */
 .phraseCard { position:relative; padding:12px; border-radius:var(--ui-radius-panel); corner-shape:var(--ui-corner-shape); background:var(--ui-control-surface); overflow:hidden; }
@@ -74,6 +96,16 @@
 .warning p { flex:1; font-size:var(--ui-type-footnote); line-height:18px; color:var(--ui-text-primary); }
 .warning .help { margin-top:-3px; }
 .warning[role="status"] { animation:stepEnter .35s var(--ui-ease-feedback) both; }
+
+/* Paste first: a dashed zone above the cells is a real field, so the keyboard shortcut lands without clipboard permission. */
+.paste { position:relative; display:flex; align-items:center; gap:12px; min-height:56px; padding:10px 14px; border:1px dashed var(--ui-border-control); border-radius:var(--ui-radius-l); corner-shape:var(--ui-corner-shape); cursor:text; transition:background-color .2s, border-color .2s; }
+.paste:hover { background:var(--ui-control-surface); }
+.paste:focus-within { border-style:solid; border-color:var(--ui-text-secondary); }
+.paste[data-disabled] { opacity:.6; cursor:default; }
+.paste strong { font-size:var(--ui-type-body); line-height:20px; font-weight:600; }
+.paste kbd { margin-inline-start:auto; padding:2px 6px; border-radius:var(--ui-radius-xs); corner-shape:var(--ui-corner-shape); background:var(--ui-control-surface); font:500 var(--ui-type-caption)/16px var(--ui-font-mono); color:var(--ui-text-secondary); }
+.pasteIcon { flex:none; display:grid; place-items:center; width:32px; height:32px; border-radius:var(--ui-radius-s); corner-shape:var(--ui-corner-shape); background:var(--ui-control-surface); color:var(--ui-text-primary); }
+.pasteInput { position:absolute; inset:0; width:100%; height:100%; opacity:0; border:0; padding:0; cursor:inherit; }
 
 /* Phrase cells: mono word with an inline grey completion, no native suggestion list. */
 .sheet { display:flex; flex-direction:column; gap:10px; }
@@ -95,6 +127,16 @@
 .word[data-state="invalid"] { box-shadow:inset 0 0 0 1px var(--ui-ink-error); }
 .word[data-state="invalid"] .wordNumber { color:var(--ui-ink-error); }
 .word:has(input:disabled) { opacity:.6; cursor:default; }
+
+/* Name step: the card teammates will see, then the name and one row of preset faces. */
+.card { display:flex; align-items:center; gap:12px; padding:16px; border-radius:var(--ui-radius-l); corner-shape:var(--ui-corner-shape); background:var(--ui-control-surface); }
+.cardFace { --avatar-size:48px; flex:none; }
+.cardText { display:flex; flex-direction:column; gap:2px; min-width:0; }
+.cardText strong { font-size:var(--ui-type-title); line-height:24px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.cardText strong[data-empty] { color:var(--ui-ink-muted); }
+.cardText small { font:500 var(--ui-type-footnote)/16px var(--ui-font-mono); color:var(--ui-text-secondary); }
+.faces { display:flex; flex-direction:column; gap:8px; min-width:0; }
+.facesLabel { font-size:var(--ui-type-callout); line-height:18px; font-weight:500; }
 
 /* PIN entry sits centred under the heading. */
 .pinBlock { display:flex; flex-direction:column; align-items:center; gap:12px; padding-top:8px; }
@@ -160,10 +202,10 @@
 @container onboarding (max-width:280px) { .progress,.body { padding-inline:16px; } .welcomeHero { margin-inline:-16px; padding:16px; } }
 @media(prefers-reduced-motion:reduce) {
   .warning[role="status"],
-  .body,.quiz,.choice,.choice[data-state="wrong"],.sky,.sky::before,.watchCard,.arriving span,.shell[data-screen="welcome"] .lead,.shell[data-screen="welcome"] .footer,.working,.phraseCard[data-revealed] .phrase li { animation:none; }
+  .body,.quiz,.choice,.choice[data-state="wrong"],.sky,.sky::before,.watchCard,.arrivingWord span,.welcome .notice,.welcome:has(.notice) .intro,.shell[data-screen="welcome"] .lead,.shell[data-screen="welcome"] .footer,.working,.phraseCard[data-revealed] .phrase li { animation:none; }
   .track i::before { animation:none; }
   .track i::after { transition:none; }
-  .segments li::after,.phrase,.watchRow,.watchFace { transition:none; }
+  .segments li::after,.phrase,.watchRow,.watchFace,.paste { transition:none; }
 }
 .waiting { display:flex; align-items:center; justify-content:center; gap:8px; color:var(--ui-text-secondary); font-size:var(--ui-type-footnote); animation:waitingIn .24s var(--ui-ease-feedback) both; }
 .waiting button { padding:0; border:0; background:transparent; color:var(--ui-text-primary); font:inherit; font-weight:600; cursor:pointer; text-decoration:underline; text-underline-offset:2px; }

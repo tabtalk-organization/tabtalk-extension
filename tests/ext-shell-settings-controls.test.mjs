@@ -33,7 +33,7 @@ async function fixture(t, { shared = false, read } = {}) {
   const without = (props, names) => Object.fromEntries(Object.entries(props).filter(([key]) => !names.includes(key)));
   const modules = {
     react: React, 'react/jsx-runtime': require('react/jsx-runtime'),
-    'use-intl': { useTranslations: () => key => key },
+    'use-intl': { useTranslations: () => Object.assign(key => key, { rich: key => key }) },
     '@tabtalk/i18n': { errorMessage: error => error.message },
     '@tabtalk/ui/button': { Button: props => h('button', without(props, ['size', 'variant'])), IconButton: () => null },
     '../ui/primitives': { Token: () => null },

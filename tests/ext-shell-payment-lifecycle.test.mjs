@@ -22,6 +22,7 @@ const { createRoot } = await import('react-dom/client');
 const deferred = () => { let resolve, reject; const promise = new Promise((yes, no) => { resolve = yes; reject = no; }); return { promise, resolve, reject }; };
 const css = new Proxy({}, { get: (_, key) => key });
 const translate = (key, values = {}) => key + (Object.keys(values).length ? ':' + JSON.stringify(values) : '');
+translate.rich = key => key;
 const pass = ({ children }) => children;
 
 // Production React components with deferred commands and inert presentation primitives.
@@ -34,7 +35,7 @@ function production() {
   const modules = {
     react: React, 'react/jsx-runtime': require('react/jsx-runtime'),
     'use-intl': { useTranslations: () => translate, useLocale: () => 'en' },
-    '@tabtalk/i18n': { errorMessage: error => error.message, clockTime: String, deadlineTime: String, shortDateTime: date => String(date.getTime()), localeOrEnglish: value => value },
+    '@tabtalk/i18n': { errorMessage: error => error.message, failureText: error => error.message, clockTime: String, deadlineTime: String, shortDateTime: date => String(date.getTime()), localeOrEnglish: value => value },
     '@tabtalk/shared/navigation': { shortAddress: value => value },
     '@tabtalk/shared/chain/explorer': { explorerLink },
     '@tabtalk/ui/address-copy': { AddressCopy: ({ display }) => display },
@@ -48,7 +49,7 @@ function production() {
     './quota': { quotaResetText: (_t, _locale, at) => `reset:${at ?? 'next'}` },
     '@tabtalk/design/motion': { motionPresets: { feedback: {} } },
     '@tabtalk/ui/button': { Button, IconButton },
-    '@tabtalk/ui/switch': { Switch: ({ help }) => help.content },
+    '@tabtalk/ui/switch': { Switch: ({ status }) => status },
     '../settings/setting-rows': { SettingGroup: pass, SettingControl: pass, SettingItem: () => null, settingRows: {} },
     '@tabtalk/ui/counter': { Counter: ({ value }) => value },
     '@tabtalk/ui/spinner': { Spinner: () => h('span', { 'data-spinner': true }) },
@@ -68,7 +69,8 @@ function production() {
     // Coin flight is DOM animation; the lifecycle under test only needs a hook with nothing in flight.
     './packet-coins': { usePacketCoins: () => coinsStub },
     './amount': { AnimatedAmount: ({ value }) => value, TabsAmount: ({ value }) => value, formatTabs: value => String(Number(value) / 1e18) },
-    './recovery-state': { recordLabels: { transfer: 'transfer', tip: 'tip', packet: 'packet' }, recoveryLabel: () => 'review' },
+    './recovery-state': { recordLabels: { transfer: 'transfer', tip: 'tip', packet: 'packet' }, recoveryView: item => item.canResume ? { tone: 'closed', label: 'recoveryUnpaid', line: { plain: 'recoveryResumeLine' }, action: 'review' } : { tone: 'pending', label: 'processing', line: { plain: 'recoveryPendingLine' }, action: 'refresh' } },
+    '../ui/use-copied': { useCopied: () => [false, () => {}, undefined] },
     '@number-flow/react': { __esModule: true, default: ({ value }) => value },
     'lucide-react': new Proxy({}, { get: () => () => null }),
     'motion/react': { AnimatePresence: pass, useReducedMotion: () => true, motion: new Proxy({}, { get: (_, tag) => {
@@ -89,6 +91,7 @@ function production() {
     return module.exports;
   }
   const amount = modules['./amount'] = load('amount');
+  modules['./funds-ui'] = load('funds-ui');
   const payment = modules['./payment-sheet'] = load('payment-sheet');
   const packet = modules['./packet'] = load('packet');
   return { ...amount, ...payment, ...packet, ...load('room-payments'), ...load('recovery'), ...load('security') };
@@ -250,10 +253,11 @@ test('a stale refresh cannot overwrite newer packet detail or clear its retry fe
   assert.ok(f.button('common.retry'));
 });
 
-async function recoveryView(f) {
+// An unsigned quote offers only Back to confirm; anything already submitted offers only a check of the original.
+async function recoveryView(f, canResume = true) {
   f.c.live.state.wallet.preferences = { hideAmounts: false, smallPayments: false };
-  f.c.live.state.wallet.recovery = { items: [{ order: quoted('original').order, canResume: true }], nextCursor: null };
-  await f.view(() => h(f.components.WalletRecoveryList, { c: f.c }));
+  f.c.live.state.wallet.recovery = { items: [{ order: quoted('original').order, canResume }], nextCursor: null };
+  await f.view(() => h(f.components.WalletInProgress, { c: f.c }));
 }
 
 for (const departure of ['unmount', 'screen', 'opening', 'account']) test(`late recovery resume discards only its original quote after ${departure}`, async t => {
@@ -269,21 +273,20 @@ for (const departure of ['unmount', 'screen', 'opening', 'account']) test(`late 
   assert.deepEqual(f.calls.find(([name]) => name === 'wallet-dismiss'), ['wallet-dismiss', { accountId: 'self', paymentId: 'resumed' }]);
 });
 
-test('current recovery resume opens the original quote and releases list controls', async t => {
+test('current recovery resume opens the original quote without dismissing it', async t => {
   const resume = deferred(), f = await fixture(t, name => name === 'wallet-recovery-resume' ? resume.promise : undefined);
   await recoveryView(f);
   await f.click(f.button('extension.wallet.recoveryReview'));
   const payment = quoted('original'); f.c.live.state.wallet.payment = payment;
   await settle(resume, payment); await f.render();
   assert.match(f.container.textContent, /extension.wallet.confirmTransfer/);
-  const check = [...f.container.querySelectorAll('article button')].find(node => node.textContent === 'extension.wallet.checkStatus');
-  assert.equal(check.disabled, false);
+  assert.equal([...f.container.querySelectorAll('article button')].some(node => node.textContent === 'extension.wallet.checkStatus'), false);
   assert.equal(f.calls.some(([name]) => name === 'wallet-dismiss'), false);
 });
 
 for (const outcome of ['resolve', 'reject']) test(`old recovery check ${outcome} cannot clear a new account operation`, async t => {
   const checks = [], f = await fixture(t, name => { if (name === 'wallet-recovery-check') { const work = deferred(); checks.push(work); return work.promise; } });
-  await recoveryView(f);
+  await recoveryView(f, false);
   const check = () => [...f.container.querySelectorAll('article button')].find(node => node.textContent === 'extension.wallet.checkStatus');
   await f.click(check());
   f.c.live.state.account = { id: 'other' }; await f.render();
@@ -314,6 +317,7 @@ test('packet blessing input counts composed emoji as one of 24 graphemes', async
 test('tip quick amounts come from the operator settings, shown compact, the middle one preselected', async t => {
   const f = await fixture(t);
   f.c.live.state.wallet.config.tips = { options: ['500000', '2000000', '5000000'], max: '400000000' };
+  f.c.live.state.wallet.balance = { balance: String(10_000_000n * 10n ** 18n) };
   await f.view(() => h(f.components.TipPayment, { c: f.c, messageId: 'message', onClose() {} }));
   const chips = [...f.container.querySelectorAll('[role="radio"]')];
   // Chips show the compact amount; the full one is the accessible name and goes on the pay button.
@@ -325,6 +329,7 @@ test('tip quick amounts come from the operator settings, shown compact, the midd
 
 test('tip input keeps only digits and explains the operator custom cap in the existing button', async t => {
   const f = await fixture(t);
+  f.c.live.state.wallet.balance = { balance: String(100_000_000n * 10n ** 18n) };
   await f.view(() => h(f.components.TipPayment, { c: f.c, messageId: 'message', onClose() {} }));
   await f.click(f.button('extension.wallet.custom'));
   await f.input('input[placeholder="0"]', 'TABS 1,000,000.01');

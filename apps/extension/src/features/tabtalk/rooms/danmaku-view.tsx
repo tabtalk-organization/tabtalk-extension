@@ -29,7 +29,7 @@ import { PacketDetail } from '../wallet/packet';
 import { TabsAmount } from '../wallet/amount';
 import { setSocialUi, useSocialUi } from '../annotations/social-state';
 import type { TabtalkController } from '../app/use-tabtalk';
-import ac from '../settings/access-sheet.module.css';
+import frame from '../ui/sheet-frame.module.css';
 import card from '../account/person-card.module.css';
 import d from './danmaku.module.css';
 import { EmptyState } from '../ui/empty-state';
@@ -110,7 +110,7 @@ function RoomPacketRow({ c, packet, mate }: { c: TabtalkController; packet: Room
     <button type="button" data-mate={mate || undefined} aria-label={t('extension.copy.openProfile', { name: person.name })} disabled={!known && !self} onClick={() => showPerson(c, person)}><PersonAvatar person={person} size="room" /></button>
     <div className={d.messageBody}><div className={d.messageHead}><b>{self ? t('extension.page.you') : person.name}</b></div>
       <p><button type="button" className={d.packetWords} onClick={open}><span className={d.packetGlyph} aria-hidden="true" />{look?.blessing || t('extension.wallet.packet')}</button></p></div>
-    <button type="button" className={d.packetSeal} data-live={state.live || undefined} onClick={open}>{state.word}</button><span aria-hidden="true" className={d.packetSpacer} />
+    <span className={d.end}><button type="button" className={d.packetSeal} data-live={state.live || undefined} onClick={open}>{state.word}</button></span>
   </div>;
 }
 
@@ -201,12 +201,14 @@ function RoomLine({ c, message, mate, open, onShow }: { c: TabtalkController; me
       <p>{message.folded && !open ? <span className={d.folded}>{t('extension.room.folded')}<Button size="sm" variant="surface" className={d.foldedAction} onClick={onShow}>{t('extension.room.show')}</Button></span> : message.text}</p>
       {message.tips?.length ? <TipNote c={c} tips={message.tips} /> : null}
     </div>
-    {(!message.folded || open) && <LineLike c={c} message={message} self={self} />}
-    <span className={d.menu}><LineMenu c={c} message={message} name={person.name} self={self} /></span>
+    <span className={d.end}>
+      {(!message.folded || open) && <LineLike c={c} message={message} self={self} />}
+      <span className={d.menu}><LineMenu c={c} message={message} name={person.name} self={self} /></span>
+    </span>
   </div>;
 }
 
-/** like: always on the line's right, at the foot of the text. One press likes and fills the thumb (it pops with a small burst); again takes it back. Own lines show their count only. */
+/** like: always on the line's right edge, level with the first line of text. One press likes and fills the thumb (it pops with a small burst); again takes it back. Own lines show their count only. */
 function LineLike({ c, message, self }: { c: TabtalkController; message: RoomMessage; self: boolean }) {
   const t = useTranslations();
   const reduced = useReducedMotion();
@@ -319,8 +321,10 @@ export function useRoomSend(c: TabtalkController, room: RoomView, drafts: Return
     if (event.nativeEvent.isComposing || event.keyCode === 229) return;
     if (event.key === 'Enter') { event.preventDefault(); void send(); }
   }
+  // How much of the slow-mode wait has passed, 0 to 1, for the send key's ring.
+  const slowDone = slow > 0 && room.slowMs > 0 ? Math.min(1, Math.max(0, 1 - (room.slowUntil - now) / room.slowMs)) : 1;
   const sendLabel = slow > 0 ? t('extension.room.slow', { seconds: slow }) : c.disconnected ? t('extension.copy.sendWhenConnected') : t('extension.copy.sendMessage');
-  return { text, setText, length, slow, ready, send, key, sendLabel };
+  return { text, setText, length, slow, slowDone, ready, send, key, sendLabel };
 }
 
 /** Someone met in danmaku: who they are, and Invite to squad / Block / Report (this account). */
@@ -339,7 +343,7 @@ export function RoomPersonSheet({ c }: { c: TabtalkController }) {
     close(); c.setReportTarget({ kind: 'account', targetId: person.id, preview: [person.name, accountHandle(person)].filter(Boolean).join(' ') }); c.go('report');
   }
   if (tipping && tipMessage) return <TipPayment c={c} messageId={tipMessage.id} onClose={() => { setTipping(false); close(); }} />;
-  return <Sheet open={Boolean(person)} onOpenChange={open => { if (!open) close(); }} boundarySelector="[data-tabtalk-app]" aria-labelledby="room-person-title" className={`${ac.sheet} ${card.person}`}>
+  return <Sheet open={Boolean(person)} onOpenChange={open => { if (!open) close(); }} boundarySelector="[data-tabtalk-app]" aria-labelledby="room-person-title" className={`${frame.sheet} ${card.person}`}>
     {person && <>
       <header className={card.head}>
         <PersonAvatar person={person} size="lg" />
@@ -405,12 +409,12 @@ function InviteChoices({ c, id }: { c: TabtalkController; id?: string }) {
     try { if (await c.run('invite-send', { teamId: chosen, accountId: id }) !== undefined && active.current === opening) { close(); c.setNotice(uiMessage('extension.invite.sent', { name: person?.name ?? '' })); } }
     finally { setSending(current => current === opening ? undefined : current); }
   }
-  return <Sheet open={Boolean(person)} onOpenChange={open => { if (!open) close(); }} boundarySelector="[data-tabtalk-app]" aria-labelledby="invite-title" className={ac.sheet}>
+  return <Sheet open={Boolean(person)} onOpenChange={open => { if (!open) close(); }} boundarySelector="[data-tabtalk-app]" aria-labelledby="invite-title" className={frame.sheet}>
     {person && <>
-      <header className={ac.head}>
+      <header className={frame.head}>
         <PersonAvatar person={person} size="md" />
-        <h2 id="invite-title" className={ac.title}>{t('extension.invite.title', { name: person.name })}<small>{t('extension.invite.choose')}</small></h2>
-        <IconButton size="sm" variant="quiet" className={ac.close} label={t('common.close')} onClick={close}><X size={16} /></IconButton>
+        <h2 id="invite-title" className={frame.title}>{t('extension.invite.title', { name: person.name })}<small>{t('extension.invite.choose')}</small></h2>
+        <IconButton size="sm" variant="quiet" className={frame.close} label={t('common.close')} onClick={close}><X size={16} /></IconButton>
       </header>
       <div className={d.choices} role="radiogroup" aria-label={t('extension.invite.choose')}>
         {teams.map(team => {

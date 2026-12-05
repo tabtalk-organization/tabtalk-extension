@@ -26,7 +26,7 @@ function fixture() {
     React, initialState, useTranslations: () => translate, useText: () => text,
     errorMessage,
     s: new Proxy({}, { get: (_, key) => key }),
-    Button: 'Button', IconButton: 'IconButton', AlertDialog: 'AlertDialog', ArrowLeft: 'ArrowLeft', Maximize2: 'Maximize2', Minus: 'Minus', Plus: 'Plus', Scan: 'Scan',
+    Button: 'Button', IconButton: 'IconButton', AlertDialog: 'AlertDialog', ArrowLeft: 'ArrowLeft', CircleAlert: 'CircleAlert', Maximize2: 'Maximize2', Minus: 'Minus', Plus: 'Plus', Scan: 'Scan',
     useState(value) { const i = cursor++; if (!(i in slots)) slots[i] = value; return [slots[i], next => { if (!Object.is(slots[i], next)) { slots[i] = next; dirty = true; } }]; },
     useRef(value) { const i = cursor++; return slots[i] ??= { current: value }; },
     useMemo(fn, deps) { const i = cursor++; if (!slots[i] || deps.some((dep, j) => dep !== slots[i].deps[j])) slots[i] = { value: fn(), deps }; return slots[i].value; },
@@ -54,7 +54,7 @@ function fixture() {
   async function click(label) { const target = button(label); assert.ok(target); assert.ok(!target.props.disabled); target.props.onClick(); await settle(); }
   async function poll(delay = 750) { assert.equal(timers.size, 1); const [id, timer] = timers.entries().next().value; assert.equal(timer.ms, delay); timers.delete(id); timer.fn(); await settle(); return calls.at(-1); }
   const locked = () => nodes().find(item => item.props.className === 'stage').props.inert;
-  const alert = () => nodes().find(item => item.props.role === 'alert')?.children[0];
+  const alert = () => { const box = nodes().find(item => item.props.role === 'alert'); return box && nodes(box).find(item => item.type === 'span')?.children[0]; };
   render();
   return { calls, restored, timers, document: context.document, settle, click, poll, locked, alert, button, closed: () => closed, saved: () => saved,
     async open() { await click('extension.image.openWindow'); calls.at(-1).resolve(session); await settle(); assert.equal(locked(), true); },

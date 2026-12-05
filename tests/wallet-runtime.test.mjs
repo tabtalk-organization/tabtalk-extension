@@ -25,7 +25,7 @@ const { WalletRuntime } = await import('../apps/extension/src/runtime/wallet/run
 const { receiveRequest, checkTransferAddress } = await import('../apps/extension/src/runtime/wallet/receive.ts');
 const { parseTabs, quickPayLimits, smallPaymentStatus, nearestEqualPacketTotal, nextUtcDay } = await import('../apps/extension/src/domain/wallet/model.ts');
 const { walletDeadlines } = await import('../apps/extension/src/features/tabtalk/wallet/clock.ts');
-const { recoveryLabel } = await import('../apps/extension/src/features/tabtalk/wallet/recovery-state.ts');
+const { recoveryView } = await import('../apps/extension/src/features/tabtalk/wallet/recovery-state.ts');
 const { quotaResetText } = await import('../apps/extension/src/features/tabtalk/wallet/quota.ts');
 hooks.deregister();
 const mnemonic = 'test test test test test test test test test test test junk'; // Public viem/anvil fixture only.
@@ -126,7 +126,7 @@ test('a successful receipt finishes the payment for the payer while the order st
   f.api.status = async () => ({ requestId: 'request', orderId: f.order().id, state: 'included', envelope: null, transactionHash: '0x' + 'c'.repeat(64), error: null });
   const done = await f.controller.reconcile();
   assert.equal(done.phase, 'confirmed'); assert.equal(done.order.status, 'submitted');
-  assert.equal(recoveryLabel({ order: { status: 'submitted' }, relay: { state: 'included' } }), 'recoveryIndexing');
+  assert.equal(recoveryView({ order: { status: 'submitted' }, relay: { state: 'included' } }).label, 'recoveryIndexing');
   // A later index confirmation does not reopen or alter the finished payment.
   f.order().status = 'confirmed'; assert.equal((await f.controller.reconcile()).phase, 'confirmed');
 });
@@ -663,11 +663,17 @@ test('a different device submitting after recovery review changes to original-op
 });
 
 test('recovery UI distinguishes relay inclusion from business completion and preserves unknown over quote expiry', () => {
-  assert.equal(recoveryLabel({ order: { status: 'submitted' }, relay: { state: 'confirmed' } }), 'recoveryIndexing');
-  assert.equal(recoveryLabel({ order: { status: 'confirmed' }, relay: { state: 'confirmed' } }), 'confirmed');
-  assert.equal(recoveryLabel({ order: { status: 'expired' }, relay: { state: 'uncertain' } }), 'pending');
-  assert.equal(recoveryLabel({ order: { status: 'expired' }, relay: { state: 'cancelled', fundsReserved: true } }), 'recoveryCancelled');
-  assert.equal(recoveryLabel({ order: { status: 'failed' }, relay: { state: 'failed' } }), 'recoveryFailed');
+  const view = item => { const { tone, label, action } = recoveryView(item); return [tone, label, action].join(' '); };
+  assert.equal(view({ order: { status: 'submitted' }, relay: { state: 'confirmed' } }), 'done recoveryIndexing explorer');
+  assert.equal(view({ order: { status: 'confirmed' }, relay: { state: 'confirmed' } }), 'done confirmed explorer');
+  assert.equal(view({ order: { status: 'expired' }, relay: { state: 'uncertain' } }), 'unknown checkingResult refresh');
+  assert.equal(view({ order: { status: 'expired' }, relay: { state: 'cancelled', fundsReserved: true } }), 'unknown recoveryReserved refresh');
+  assert.equal(view({ order: { status: 'expired' }, relay: { state: 'expired', fundsReserved: false } }), 'unknown checkingResult refresh');
+  assert.equal(view({ order: { status: 'failed' }, relay: { state: 'failed' } }), 'failed recoveryFailed acknowledge');
+  // Only an order never handed to the relay is known to have paid nothing; only an unsigned quote may go back to confirm.
+  assert.equal(view({ order: { status: 'expired' }, relay: null }), 'closed recoveryExpired acknowledge');
+  assert.equal(view({ order: { status: 'quoted' }, relay: null, canResume: true }), 'closed recoveryUnpaid review');
+  assert.equal(view({ order: { status: 'quoted' }, relay: { state: 'prepared' }, canResume: false }), 'pending processing refresh');
 });
 
 test('recovery reviews the original still-valid amount after a sponsored quota change', async t => {

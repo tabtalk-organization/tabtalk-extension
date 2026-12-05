@@ -5,31 +5,28 @@ import { Button } from '@tabtalk/ui/button';
 import { message as uiMessage } from '@tabtalk/i18n';
 import { useTranslations } from 'use-intl';
 import { useState } from 'react';
-import { Tooltip } from '@tabtalk/ui/tooltip';
 import type { TeamInvite } from '../../../runtime/rooms/contract-types';
-import { CountText } from '../ui/motion-details';
-import { PersonAvatar } from '../ui/primitives';
 import { TeamAvatar } from './team-avatar';
 import { roomPerson, useRoomRead } from '../rooms/rooms';
 import type { TabtalkController } from '../app/use-tabtalk';
-import d from '../rooms/danmaku.module.css';
 import l from './lobby.module.css';
 
-/** Add a squad › Received invites: teams someone met in danmaku invited you to. Join joins at once; Ignore keeps that team from asking again for a week. */
+/** Discover squads › Invited you: squads someone met in danmaku invited you to, first on the page in one card. Each row says who invited, the head count and
+ * how many days are left. Join joins at once; Ignore keeps that squad from asking again for a week. */
 export function ReceivedInvites({ c }: { c: TabtalkController }) {
   const t = useTranslations();
   const read = useRoomRead(c, 'invites');
   const invites = c.live.state.rooms.invites ?? [];
   const feedback = read.status === 'error' ? <InlineFeedback tone="error" action={{ label: t('common.retry'), onClick: read.retry }}>{t('common.error')}</InlineFeedback> : null;
-  if (!invites.length) return feedback ?? (read.status === 'loading' ? <p role="status">{t('extension.copy.loading')}</p> : null);
-  return <section className={l.received} aria-label={t('extension.invite.received')}>
-    <h2 className={l.receivedTitle}>{t('extension.invite.received')}</h2>
+  if (!invites.length) return feedback;
+  return <section className={l.received} aria-labelledby="received-invites">
+    <h2 id="received-invites" className={l.groupHead}>{t('extension.invite.received', { count: invites.length })}</h2>
     {feedback}
-    <div className={d.invites}>{invites.map(invite => <InviteCard key={invite.id} c={c} invite={invite} />)}</div>
+    <div className={l.rows}>{invites.map(invite => <InviteRow key={invite.id} c={c} invite={invite} />)}</div>
   </section>;
 }
 
-function InviteCard({ c, invite }: { c: TabtalkController; invite: TeamInvite }) {
+function InviteRow({ c, invite }: { c: TabtalkController; invite: TeamInvite }) {
   const t = useTranslations();
   const [busy, setBusy] = useState(false);
   const from = roomPerson(c, invite.from, t('common.member'));
@@ -43,10 +40,10 @@ function InviteCard({ c, invite }: { c: TabtalkController; invite: TeamInvite })
     } finally { setBusy(false); }
   }
   const days = Math.max(1, Math.ceil((invite.expiresAt - c.now) / DAY_MS));
-  return <Tooltip content={t('extension.invite.expires', { count: days })}><div className={d.invite} tabIndex={0}>
+  return <div className={l.row} data-wrap>
     <TeamAvatar team={{ id: invite.team.id, name: invite.team.name, avatar }} size="sm" />
-    <span><strong>{invite.team.name}</strong><small><PersonAvatar person={from} size="xs" /><CountText last text={t('extension.invite.from', { name: from.name, count: invite.team.memberCount })} value={invite.team.memberCount} /></small></span>
-    <Button size="sm" disabled={busy} onClick={() => void run('invite-ignore')}>{t('extension.invite.ignore')}</Button>
-    <Button size="sm" variant="solid" disabled={busy} onClick={() => void run('invite-accept')}>{t('extension.invite.accept')}</Button>
-  </div></Tooltip>;
+    <span className={l.rowText}><strong>{invite.team.name}</strong><small>{t('extension.invite.from', { name: from.name, count: invite.team.memberCount })} · {t('extension.invite.expires', { count: days })}</small></span>
+    <Button size="sm" variant="quiet" disabled={busy} onClick={() => void run('invite-ignore')}>{t('extension.invite.ignore')}</Button>
+    <Button size="sm" variant="primary" disabled={busy} onClick={() => void run('invite-accept')}>{t('extension.invite.accept')}</Button>
+  </div>;
 }

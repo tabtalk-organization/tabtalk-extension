@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { useTranslations } from 'use-intl';
-import { ArrowLeft, Maximize2, Minus, Plus, Scan } from 'lucide-react';
+import { ArrowLeft, CircleAlert, Maximize2, Minus, Plus, Scan } from 'lucide-react';
 import { Button, IconButton } from '@tabtalk/ui/button';
 import { AlertDialog } from '@tabtalk/ui/dialog';
 import { errorMessage } from '@tabtalk/i18n';
@@ -159,8 +159,9 @@ export function ImageEditor({ src, name, mode = 'edit', teamId, command, standal
       <div ref={stage} className={s.stage} inert={blocked} aria-label={name || t('extension.image.view')} />
       {!state.ready && !state.error && <div className={s.status} role="status">{t('extension.copy.loading')}</div>}
       {remote && <div className={s.handoff}><span>{t('extension.image.inWindow')}</span><Button ref={returnButton} size="sm" onClick={() => void returnToPanel()} loading={busy}>{t('extension.image.returnPanel')}</Button></div>}
+      {/* A failure lies over the top of the canvas, so the tools below never move. */}
+      {(failure || state.error) && <p className={s.error} role="alert"><CircleAlert size={15} aria-hidden="true" /><span>{failure || t('extension.copy.imageReadFailed')}</span></p>}
     </div>
-    {(failure || state.error) && <p className={s.error} role="alert">{failure || t('extension.copy.imageReadFailed')}</p>}
     <footer className={s.footer} inert={blocked}>
       <div className={s.zoom}>
         <IconButton size="sm" variant="quiet" label={t('extension.image.zoomOut')} disabled={!state.ready} onClick={() => editor.current?.zoomOut()}><Minus /></IconButton>

@@ -42,7 +42,7 @@ const source = ts.transpileModule(readFileSync(root + 'lobby.tsx', 'utf8'), { co
 const production = productionModules();
 vm.runInNewContext(`(function(require, module, exports) { ${source}\n })`)(name => {
   if (name === 'react' || name === 'react/jsx-runtime' || name.startsWith('@tabtalk/shared/rules/') || name === '@tabtalk/i18n') return require(name);
-  if (name === 'use-intl') return { useTranslations: () => key => key };
+  if (name === 'use-intl') return { useTranslations: () => key => key, useLocale: () => 'en' };
   if (name === '../../../domain/teams/lobby-values') return production('apps/extension/src/domain/teams/lobby-values.ts');
   if (name.endsWith('.css')) return { __esModule: true, default: new Proxy({}, { get: (_, key) => key }) };
   return new Proxy({}, { get: (_, key) => key });

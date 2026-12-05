@@ -2,18 +2,32 @@
 .brand img { display:block; flex-shrink:0; }
 .error { margin:0; font-size:var(--ui-type-footnote); color:var(--ui-ink-error); line-height:1.5; overflow-wrap:anywhere; }
 .quietState { padding:28px 0; color:var(--ui-text-secondary); font-size:var(--ui-type-footnote); text-align:center; line-height:1.6; }
-.image { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px; width:100%; min-width:0; max-width:100%; overflow:hidden; border:0; border-radius:var(--ui-radius-m); corner-shape:var(--ui-corner-shape); background:var(--ui-control-surface); color:var(--ui-text-secondary); padding:0; cursor:pointer; }
-.image:focus-visible { outline:none; box-shadow:var(--ui-focus-ring); }
-.image[data-state="failed"],.image[data-state="loading"],.image[data-state="expired"] { min-width:min(160px,100%); min-height:100px; padding:16px; }
+.image { position:relative; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px; width:min(240px,100%); min-width:0; max-width:100%; overflow:hidden; border:0; border-radius:var(--ui-radius-m); corner-shape:var(--ui-corner-shape); background:var(--ui-control-surface); color:var(--ui-text-secondary); padding:0; }
 .image img { max-width:100%; max-height:220px; display:block; object-fit:contain; }
-/* A loaded image is its own surface: it fits its picture, no plate around it, and one hairline keeps a white or black picture from melting into the panel. */
-.image[data-state="ready"]:not([data-compact="true"]) { position:relative; width:auto; background:none; }
+/* A loaded image is its own surface: it fits its picture, no plate around it, and one hairline keeps a white or black picture from melting into the panel.
+   The whole picture is the button that opens it. */
+.image[data-state="ready"]:not([data-compact="true"]) { width:auto; background:none; }
 .image[data-state="ready"]:not([data-compact="true"])::after { content:''; position:absolute; inset:0; border-radius:inherit; corner-shape:inherit; box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--ui-text-primary) 10%, transparent); pointer-events:none; }
+.imageOpen { position:absolute; inset:0; z-index:1; padding:0; border:0; border-radius:inherit; corner-shape:inherit; background:none; cursor:zoom-in; }
+.imageOpen:focus-visible { outline:none; box-shadow:var(--ui-focus-ring); }
+/* Loading: a placeholder in picture proportions with a band of light passing, no words. */
+.image[data-state="loading"] { aspect-ratio:16 / 10; }
+.image[data-state="loading"]::before { content:''; position:absolute; inset:0; background:linear-gradient(100deg, transparent 30%, color-mix(in srgb, var(--ui-canvas) 55%, transparent) 50%, transparent 70%); background-size:300% 100%; animation:imageBand 1.8s cubic-bezier(.45,0,.55,1) infinite; }
 .image[data-state="loading"] img { width:1px; height:1px; opacity:0; position:absolute; }
+/* Failed: why, then Reload as a real button. */
+.image[data-state="failed"] { min-height:100px; padding:16px; text-align:center; }
+.imageReload { display:inline-flex; align-items:center; gap:6px; height:var(--ui-target-min); padding:0 12px; border:0; border-radius:var(--ui-radius-pill); background:var(--ui-canvas); color:var(--ui-text-primary); font:inherit; font-size:var(--ui-type-footnote); font-weight:600; cursor:pointer; transition:background-color .18s; }
+.imageReload:not(:disabled):hover { background:var(--ui-control-hover); }
+.imageReload:disabled { cursor:progress; color:var(--ui-text-secondary); }
+.imageReload:focus-visible { outline:none; box-shadow:var(--ui-focus-ring); }
+/* Expired: one static line, nothing to press. */
+.image[data-state="expired"] { flex-direction:row; justify-content:flex-start; gap:8px; width:auto; align-self:flex-start; min-height:var(--ui-target-min); padding:8px 12px; }
 .image span { font-size:var(--ui-type-footnote); overflow-wrap:anywhere; }
-.image[data-compact="true"] { flex-direction:row; justify-content:flex-start; padding:8px 10px; min-height:48px; }
+.image[data-compact="true"] { flex-direction:row; justify-content:flex-start; width:100%; aspect-ratio:auto; padding:8px 10px; min-height:48px; }
 .image[data-compact="true"] img { width:36px; height:36px; border-radius:var(--ui-radius-s); corner-shape:var(--ui-corner-shape); object-fit:cover; }
-.image[data-compact="true"] span { text-align:left; }
+.image[data-compact="true"] span { flex:1; text-align:left; }
+@keyframes imageBand { from { background-position:100% 0; } to { background-position:0 0; } }
+@media (prefers-reduced-motion:reduce) { .image[data-state="loading"]::before { animation:none; background:none; } }
 .memberChoice { display:flex; align-items:center; gap:12px; border:0; background:none; color:inherit; text-align:left; min-height:56px; padding:8px 14px; width:100%; cursor:pointer; transition:background-color .18s; }
 .memberChoice:hover { background-color:var(--ui-control-hover); }
 .memberChoice>span:nth-child(2) { flex:1; min-width:0; overflow-wrap:anywhere; }

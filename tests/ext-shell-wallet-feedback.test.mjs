@@ -32,8 +32,8 @@ async function fixture(t) {
   const modules = {
     '@tabtalk/shared/rules/accounts': require('@tabtalk/shared/rules/accounts'),
     react: React, 'react/jsx-runtime': require('react/jsx-runtime'),
-    'use-intl': { useTranslations: () => key => key },
-    '@tabtalk/i18n': { message: key => key, errorMessage: error => error.message },
+    'use-intl': { useTranslations: () => Object.assign(key => key, { rich: key => key }), useLocale: () => 'en' },
+    '@tabtalk/i18n': { message: key => key, errorMessage: error => error.message, chatTime: String, clockTime: String, shortDateTime: String, localeOrEnglish: value => value },
     'motion/react': { useReducedMotion: () => false, motion: { div: ({ children, className }) => h('div', { className }, children) } },
     'lucide-react': new Proxy({}, { get: () => () => null }),
     '@tabtalk/ui/button': { Button, IconButton: Button },
@@ -42,16 +42,20 @@ async function fixture(t) {
     '@tabtalk/ui/sheet': { Sheet: passthrough },
     'qrcode.react': { QRCodeSVG: ({ value }) => h('output', null, value) },
     '../settings/setting-rows': { SettingGroup: passthrough, SettingItem: () => null },
-    '../ui/primitives': { Token: () => null },
+    '../ui/primitives': { Token: () => null, PersonAvatar: () => null },
     '../ui/motion-details': { Swap: passthrough, Dots: () => null },
     './amount': { TabsAmount: () => null },
     '@tabtalk/shared/navigation': { shortAddress: value => value.slice(0, 8) },
     // The fitted address measures its box in a browser; here it shows the short form, as a narrow panel would.
     '@tabtalk/ui/visually-hidden': { VisuallyHidden: ({ children }) => h('span', { 'data-visually-hidden': '' }, children) },
     '@tabtalk/ui/address-copy': { FitAddress: ({ address }) => h('span', null, address.slice(0, 8)) },
-    './payment-sheet': { TABS: {} }, './packet': { PacketDetail: () => null },
-    './recovery': { WalletRecoveryList: () => null }, './recovery-state': { recordLabels: {} },
+    './payment-sheet': { TABS: {} }, './packet': { PacketDetail: () => null, Envelope: () => null },
+    './recovery': { WalletInProgress: () => null, settlingPayment: () => undefined }, './recovery-state': { recordLabels: {} },
+    './funds-ui': { ChunkedAddress: ({ address }) => h('span', null, address), NoteCard: ({ title, children, action, role }) => h('div', { role }, title, children, action), SectionHead: ({ children, end }) => h('div', null, children, end), StatusPill: ({ children }) => h('span', null, children) },
+    '../../../domain/wallet/model': { parseTabs: value => BigInt(value) },
+    '../../../domain/account/model': {},
     '../ui/empty-state': { EmptyState: () => null },
+    '@tabtalk/shared/units': require('@tabtalk/shared/units'),
   };
   let write = async () => {};
   const context = vm.createContext({ console, navigator: { clipboard: { writeText: value => write(value) } },
@@ -111,13 +115,15 @@ for (const page of ['WalletHome', 'WalletReceive']) test(`${page} waits for clip
   assert.equal(f.document.querySelector('[data-copied="true"]'), null);
   assert.ok(!f.document.body.textContent.includes('extension.copy.copied'));
   await act(async () => pending.reject(Error('denied')));
-  const input = f.document.querySelector('input');
+  // The manual copy field is the read-only one; the receive page also has its amount input.
+  const manual = () => [...f.document.querySelectorAll('input')].find(node => node.hasAttribute('readOnly'));
+  const input = manual();
   assert.equal(input.value, address); assert.ok(input.hasAttribute('readOnly'));
   let selected = false; input.select = () => { selected = true; };
   await act(async () => input.dispatchEvent(new f.document.defaultView.Event('focusin', { bubbles: true })));
   assert.equal(selected, true);
   f.clipboard(async () => {}); await f.click(trigger());
-  assert.equal(f.document.querySelector('input'), null);
+  assert.equal(manual(), undefined);
   if (page === 'WalletHome') assert.ok(f.document.querySelector('[data-copied="true"]'));
   else assert.ok(f.document.body.textContent.includes('extension.copy.copied'));
   await f.advance(1400);
@@ -159,5 +165,6 @@ test('receive retry clears its error immediately and can recover after repeated 
 test('opening the wallet checks the original payment immediately alongside refreshing the balance', async t => {
   const f = await fixture(t), calls = [];
   await f.render(f.WalletHome, { live: { command: async name => { calls.push(name); }, state: { wallet: { address: 'address', availability: 'ready', preferences: {} } } } });
-  assert.deepEqual(calls, ['wallet-refresh', 'wallet-reconcile']);
+  // The latest records block reads its own rows beside these.
+  assert.deepEqual(calls.filter(name => name !== 'wallet-records'), ['wallet-refresh', 'wallet-reconcile']);
 });

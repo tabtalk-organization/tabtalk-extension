@@ -17,12 +17,16 @@ import type { Invitation } from '../teams/invitation.ts';
 import type { WalletState } from '../wallet/controller';
 import type { TokenProfile } from '../viewing/token-profiles.ts';
 import type { Follower,LeadScroll,LeadTabs } from '../../domain/annotations/follow.ts';
+/** `revoked`: the service refuses this device (expired or removed elsewhere); `incomplete`: the last sign-in never finished; `logout`: signed out here. */
+export type SignedOutReason = 'revoked' | 'incomplete' | 'logout';
 export type RuntimeState = {
   wallet?: WalletState;
   chainRoom?: ApiResult<'chain.room'> & { key: string };
   chainTeam?: ApiResult<'chain.teamFeed'> & { teamId: string };
   chainRevision?: number;
   banned?: { expiresAt: number | null };
+  /** Why this device is signed out, when the runtime ended a session itself: the welcome screen leads back to sign-in instead of a new account. Cleared on the next sign-in. */
+  signedOut?: SignedOutReason;
   teamLevelEvents?: { id: string; teamId: string; from: number; to: number; timestamp: number }[];
   rooms: RoomState;
   /** Recently used token names and icons by asset (`chain:address`), from this memory-only cache. */

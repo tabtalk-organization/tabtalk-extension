@@ -10,13 +10,11 @@ import { useTextState } from '../ui/text';
 import { useTranslations } from 'use-intl';
 import { useState } from 'react';
 import { Button } from '@tabtalk/ui/button';
-import { Input, Textarea, Field } from '@tabtalk/ui/field';
+import { Input, Field } from '@tabtalk/ui/field';
 import { AvatarEditor } from './avatar-editor';
 import { PersonAvatar } from '../ui/primitives';
-import { TeamAvatar } from '../teams/team-avatar';
 import { characterLength } from '../../../domain/chat/model';
 import { BIO_LENGTH, TAG_COUNT, TAG_LENGTH, NICKNAME_LENGTH } from '@tabtalk/shared/rules/accounts';
-import { TEAM_NAME_LENGTH, TEAM_DESCRIPTION_LENGTH } from '@tabtalk/shared/rules/teams';
 import { Plus, X } from 'lucide-react';
 import p from './profile-form.module.css';
 import type { TabtalkController } from '../app/use-tabtalk';
@@ -78,35 +76,6 @@ export function ProfileForm({ c }: { c: TabtalkController }) {
     <div className={p.footer}>
       {error && <p className={edge.error} role="alert">{error}</p>}
       <Button loadingLabel={t('common.working')} type="submit" variant="primary" loading={busy} disabled={!changed || !name.trim() || Boolean(invalid || bioInvalid || tagInvalid)}>{t('extension.copy.save')}</Button>
-    </div>
-  </form>;
-}
-
-export function TeamProfileForm({ c }: { c: TabtalkController }) {
-  const t = useTranslations();
-  const [name, setName] = useState(c.team.name);
-  const [description, setDescription] = useState(c.team.description);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useTextState();
-  const nameError = characterLength(name.trim()) > TEAM_NAME_LENGTH ? t('extension.copy.teamNameLimit') : '';
-  const descriptionLength = characterLength(description.trim());
-  const descriptionError = descriptionLength > TEAM_DESCRIPTION_LENGTH ? t('extension.copy.descriptionLimit') : '';
-  const changed = name.trim() !== c.team.name || description.trim() !== c.team.description.trim();
-  return <form className={`${s.form} ${p.form}`} onSubmit={async event => {
-    event.preventDefault(); if (busy || !changed || nameError || descriptionError || !name.trim()) return;
-    setBusy(true); setError('');
-    try {
-      await c.live.command('team', { teamId: c.current, name: name.trim(), description: description.trim() });
-      c.go('team');
-    } catch (failure) { setError(failureText(failure, 'extension.copy.teamSaveFailed')); }
-    finally { setBusy(false); }
-  }}>
-    <div className={p.avatar}><AvatarEditor c={c} team><TeamAvatar team={c.team} size="xl" /></AvatarEditor></div>
-    <Field label={t('extension.copy.teamName')} error={nameError}>{props => <Input {...props} required value={name} disabled={busy} onChange={event => { setName(event.target.value); setError(''); }} />}</Field>
-    <Field label={t('extension.copy.description')} error={descriptionError} counter={descriptionLength > TEAM_DESCRIPTION_LENGTH - 10 ? <><Count value={descriptionLength} />/{TEAM_DESCRIPTION_LENGTH}</> : undefined}>{props => <Textarea {...props} value={description} disabled={busy} onChange={event => { setDescription(event.target.value); setError(''); }} />}</Field>
-    <div className={p.footer}>
-      {error && <p className={edge.error} role="alert">{error}</p>}
-      <Button loadingLabel={t('common.working')} type="submit" variant="primary" loading={busy} disabled={!changed || !name.trim() || Boolean(nameError || descriptionError)}>{t('extension.copy.save')}</Button>
     </div>
   </form>;
 }
