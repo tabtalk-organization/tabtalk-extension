@@ -1636,6 +1636,9 @@
       "howToStart": "怎么开始？",
       "createPath": "建一个新小队",
       "joinPath": "我有邀请链接",
+      "createPathHint": "起个名字，再邀请朋友",
+      "joinPathHint": "粘贴朋友发来的链接加入",
+      "lobbyPathHint": "申请加入正在招募的小队",
       "forgetTeam": "删除 {name} 的本机记录",
       "keptUntil": "保留至 {date}",
       "keptAtMost": "最多保留 {count} 天"

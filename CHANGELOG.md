@@ -2,6 +2,16 @@
 
 Each version matches a Chrome Web Store release. The GitHub release attaches the exact store package with its build provenance.
 
+## v0.3.2
+
+### What's new
+
+- **Start paths explained** — each card on the start page says what happens next: name a squad and invite friends, paste a friend's link, or ask to join a recruiting squad.
+
+### 更新内容
+
+- **起步路径说明** — 起始页每张卡片下有一行说明：起个名字再邀请朋友、粘贴朋友发来的链接、申请加入正在招募的小队。
+
 ## v0.3.1
 
 ### What's new

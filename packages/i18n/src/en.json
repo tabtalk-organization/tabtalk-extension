@@ -1636,6 +1636,9 @@
       "howToStart": "How do you want to start?",
       "createPath": "Create a new squad",
       "joinPath": "I have an invite link",
+      "createPathHint": "Name it, then invite friends",
+      "joinPathHint": "Paste the link a friend sent you",
+      "lobbyPathHint": "Ask to join a squad that is recruiting",
       "forgetTeam": "Delete {name} from this device",
       "keptUntil": "Kept until {date}",
       "keptAtMost": "Kept {count, plural, one {# day} other {# days}} at most"

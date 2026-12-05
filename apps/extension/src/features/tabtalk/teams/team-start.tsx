@@ -48,20 +48,20 @@ export function TeamStart({ c }: { c: TabtalkController }) {
 const pathFaces = { create: 'robot-duo', join: 'ride-boat', lobby: 'cool-birds' } as const;
 const pathFace = (id: string) => defaultTeamAvatarOptions.find(option => option.id === id)?.src;
 
-/** The ways into a squad, one card each: create first, then a link from a friend, then the recruiting lobby (with received invites counted).
+/** The ways into a squad, one card each with a line on what happens next: create first, then a link from a friend, then the recruiting lobby (with received invites counted).
  * Home with no team shows them under a heading; Add a squad shows them under its page title. Left squads sit below when there are any. */
 export function TeamPaths({ c, heading = false }: { c: TabtalkController; heading?: boolean }) {
   const t = useTranslations();
   const invites = c.live.state.rooms.invites.length;
   const former = formerTeams(c).length;
-  const path = (face: string, title: string, onClick: () => void, extra?: ReactNode) => <button type="button" className={s.path} onClick={onClick}>
-    <img src={pathFace(face)} alt="" draggable={false} /><strong>{title}{extra}</strong><ChevronRight size={16} aria-hidden="true" />
+  const path = (face: string, title: string, hint: string, onClick: () => void, extra?: ReactNode) => <button type="button" className={s.path} onClick={onClick}>
+    <img src={pathFace(face)} alt="" draggable={false} /><span className={s.pathText}><strong>{title}{extra}</strong><small>{hint}</small></span><ChevronRight size={16} aria-hidden="true" />
   </button>;
   return <div className={s.paths}>
     {heading && <h2 className={s.pathsTitle}>{t('extension.start.howToStart')}</h2>}
-    {path(pathFaces.create, t('extension.start.createPath'), () => c.go('create-team'))}
-    {path(pathFaces.join, t('extension.start.joinPath'), () => c.go('join'))}
-    {path(pathFaces.lobby, t('extension.copy.visitLobby'), () => c.go('lobby'), invites > 0 && <span className={s.badge} aria-label={t('extension.invite.pending', { count: invites })}><Count value={invites} /></span>)}
+    {path(pathFaces.create, t('extension.start.createPath'), t('extension.start.createPathHint'), () => c.go('create-team'))}
+    {path(pathFaces.join, t('extension.start.joinPath'), t('extension.start.joinPathHint'), () => c.go('join'))}
+    {path(pathFaces.lobby, t('extension.copy.visitLobby'), t('extension.start.lobbyPathHint'), () => c.go('lobby'), invites > 0 && <span className={s.badge} aria-label={t('extension.invite.pending', { count: invites })}><Count value={invites} /></span>)}
     {former > 0 && <button type="button" className={s.former} onClick={() => c.go('former-teams')}><History size={16} aria-hidden="true" /><span>{t('extension.start.formerTeams')}</span><small><Count value={former} /></small><ChevronRight size={15} aria-hidden="true" /></button>}
   </div>;
 }

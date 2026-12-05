@@ -11,7 +11,9 @@
 .path:active { background:var(--ui-control-recess); }
 .path:focus-visible { outline:var(--ui-focus-width) solid var(--ui-text-secondary); outline-offset:var(--ui-focus-offset); }
 .path>img { flex:none; width:56px; height:56px; border-radius:var(--ui-radius-l); corner-shape:var(--ui-corner-shape); background:var(--ui-canvas); object-fit:cover; }
-.path>strong { flex:1; min-width:0; display:flex; align-items:center; font-size:var(--ui-type-headline); line-height:22px; font-weight:600; overflow-wrap:anywhere; }
+.pathText { flex:1; min-width:0; display:flex; flex-direction:column; gap:2px; }
+.pathText>strong { display:flex; align-items:center; font-size:var(--ui-type-headline); line-height:22px; font-weight:600; overflow-wrap:anywhere; }
+.pathText>small { font-size:var(--ui-type-footnote); line-height:18px; color:var(--ui-text-secondary); overflow-wrap:anywhere; }
 .path>svg { flex:none; color:var(--ui-text-secondary); }
 .createBody { display:flex; flex-direction:column; flex:1 0 auto; width:100%; animation:startEnter .28s var(--ui-ease-feedback); }
 .form { --ui-field-surface:var(--ui-control-surface); display:flex; flex-direction:column; flex:1 0 auto; gap:8px; }
