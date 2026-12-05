@@ -142,12 +142,16 @@ const openDanmaku = '币安人生 Danmaku';
 const defaultClicks: Record<string, string> = { search: 'Search messages', room: openDanmaku, 'room-slow': openDanmaku, 'room-empty': openDanmaku, hot: 'Squad menu,Trending tokens', favorites: 'Squad menu,My favorites', interaction: 'Squad menu,Settings,Page interaction', settings: 'Squad menu,Settings', privacy: 'Squad menu,Settings,Privacy & data', perm: 'Squad menu,Settings,Privacy & data', about: 'Squad menu,Settings,Privacy & data,Back,About Tabtalk', report: 'Squad menu,Add a squad,Discover squads,Night owls,Report squad', invite: `${openDanmaku},Kenji,Invite to squad` };
 /** Clicks through the UI by visible text or aria-label: `clicks=Settings,Privacy & data`. */
 const clicks = (params.get('clicks') ?? defaultClicks[scene] ?? '').split(',').filter(Boolean);
+// The review runner waits for `data-clicks="done"` so it never judges a screen mid-transition.
 async function clickThrough() {
+  document.documentElement.dataset.clicks = 'pending';
   for (const label of clicks) {
     await new Promise(resolve => setTimeout(resolve, 400));
     const nodes = [...document.querySelectorAll<HTMLElement>('button, a, [role="button"], [role="tab"]')];
     (nodes.find(node => node.getAttribute('aria-label') === label || node.textContent?.trim() === label) ?? nodes.find(node => node.querySelector('strong')?.textContent?.trim() === label))?.click();
   }
+  await new Promise(resolve => setTimeout(resolve, 100));
+  document.documentElement.dataset.clicks = 'done';
 }
 if (clicks.length) void clickThrough();
 

@@ -115,6 +115,8 @@ async function visit({ page, path, key }) {
       await new Promise(done => setTimeout(done, 1500));
       if (await status() === 'failed') problems.push('page reported data-review="failed"');
     }
+    // Pages that click through to their screen mark the end; judge only the screen they arrive at.
+    await until(async () => await evaluate(`document.documentElement.dataset.clicks !== 'pending'`), `${path} click-through`, 30_000);
     // Contrast is judged on settled frames: a slow runner can still be fading content in after the fixed wait.
     await evaluate(`Promise.race([Promise.all(document.getAnimations().filter(a => a.effect?.getComputedTiming().endTime !== Infinity).map(a => a.finished.catch(() => {}))), new Promise(done => setTimeout(done, 5000))])`);
     await evaluate(axe);

@@ -2,7 +2,7 @@
 
 Each version matches a Chrome Web Store release. The GitHub release attaches the exact store package with its build provenance.
 
-## v0.3.0
+## v0.3.1
 
 ### What's new
 
