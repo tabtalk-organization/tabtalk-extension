@@ -138,6 +138,12 @@ button.op { cursor:pointer; }
 .opText strong { overflow:hidden; font-size:var(--ui-type-body); line-height:20px; font-weight:600; font-variant-numeric:tabular-nums; text-overflow:ellipsis; white-space:nowrap; }
 .opText strong small { font-size:inherit; font-weight:inherit; }
 .opText small { overflow:hidden; font-size:var(--ui-type-footnote); line-height:17px; color:var(--ui-text-secondary); text-overflow:ellipsis; white-space:nowrap; }
+/* Next to a long status pill the time moves under the recipient instead of being cut; neither half is truncated.
+   Every piece carries its separator in a gutter left of the line, clipped away wherever the piece starts a line. */
+.opMeta { display:flex; flex-wrap:wrap; margin-left:-.9em; clip-path:inset(0 0 0 .9em); }
+.opMeta > span { position:relative; padding-left:.9em; white-space:nowrap; }
+.opMeta > span::before { content:'·'; position:absolute; left:.32em; }
+.opText small:has(> .opMeta) { overflow:visible; white-space:normal; }
 .opTrack { display:flex; align-items:center; gap:8px; color:var(--ui-text-secondary); font-size:var(--ui-type-footnote); }
 .opStage { flex:1; min-width:0; }
 .opLine { margin:0; color:var(--ui-text-secondary); font-size:var(--ui-type-footnote); line-height:18px; }

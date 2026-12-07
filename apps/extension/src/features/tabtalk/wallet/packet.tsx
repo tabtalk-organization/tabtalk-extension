@@ -182,7 +182,7 @@ function PacketEnvelope({ c, packet, detail, onClose, onClaim, onOpened, onBurst
         {reason && <motion.span className={p.envReason} initial={reduced ? false : { opacity: 0 }} animate={{ opacity: state === 'opened' ? 0 : 1 }}>{waitReason(t, reason)}</motion.span>}
       </motion.div>
       {state !== 'lost'
-        ? <motion.button ref={sealRef} type="button" className={p.envSeal} aria-label={t('extension.wallet.open')} aria-disabled={canOpen === false ? true : undefined} disabled={state !== 'idle'} onClick={() => { if (canOpen === false) nudge(); else void open(); }}
+        ? <motion.button ref={sealRef} type="button" className={p.envSeal} data-long={t('extension.wallet.open').length > 2 || undefined} aria-label={t('extension.wallet.open')} aria-disabled={canOpen === false ? true : undefined} disabled={state !== 'idle'} onClick={() => { if (canOpen === false) nudge(); else void open(); }}
           animate={state === 'spinning' && !reduced ? { rotateY: [0, 360] } : state === 'opened' ? { scale: .6, opacity: 0 } : canOpen === undefined && !reduced ? { opacity: [1, .72, 1] } : { rotateY: 0, opacity: 1 }}
           transition={state === 'spinning' ? { duration: .6, repeat: Infinity, ease: 'linear' } : canOpen === undefined ? { duration: 1.2, repeat: Infinity, ease: 'easeInOut' } : { duration: .2 }} whileTap={reduced || !canOpen ? undefined : { scale: .94 }}>{t('extension.wallet.open')}</motion.button>
         : <motion.span className={p.envSealOff} aria-hidden="true" initial={state === 'lost' && !reduced ? { scale: 1.6, opacity: 1 } : false} animate={{ scale: 1, opacity: .55 }} />}

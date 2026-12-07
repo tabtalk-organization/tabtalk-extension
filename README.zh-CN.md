@@ -25,15 +25,19 @@
 
 <table>
   <tr>
-    <td colspan="2"><img src=".github/assets/sync-zh-CN.jpg" alt="看见小队在看什么"><br><b>看见小队在看什么</b> — 队友打开的代币，实时显示在侧栏。</td>
+    <td colspan="2"><img src=".github/assets/sync-zh-CN.gif" alt="看见小队在看什么"><br><b>看见小队在看什么</b> — 队友打开的代币，实时显示在侧栏。</td>
   </tr>
   <tr>
-    <td width="50%"><img src=".github/assets/signal-zh-CN.jpg" alt="在 K 线上发信号"><br><b>在 K 线上发信号</b><br>标出位置，同一页面的队友立即看到。</td>
-    <td width="50%"><img src=".github/assets/danmaku-zh-CN.jpg" alt="每个代币都有弹幕"><br><b>每个代币都有弹幕</b><br>看同一个代币的人，在网页上实时交流。</td>
+    <td width="50%"><img src=".github/assets/talk-zh-CN.gif" alt="在 K 线上发信号"><br><b>在 K 线上发信号</b><br>打信号、画线，小队实时看到。</td>
+    <td width="50%"><img src=".github/assets/people-zh-CN.gif" alt="跟看队友"><br><b>跟看队友</b><br>队友换到哪个币，你这边自动跟着打开。</td>
   </tr>
   <tr>
-    <td width="50%"><img src=".github/assets/packet-zh-CN.jpg" alt="给小队发红包"><br><b>给小队发红包</b><br>在聊天里发 TABS 红包，拼手气领取。</td>
-    <td width="50%"><img src=".github/assets/page-zh-CN.jpg" alt="在网页上标记重点"><br><b>在网页上标记重点</b><br>便利贴留在原文上，截图可以直接标注。</td>
+    <td width="50%"><img src=".github/assets/danmaku-zh-CN.gif" alt="每个代币都有弹幕"><br><b>每个代币都有弹幕</b><br>同一个币的弹幕跟着走，换网站也在。</td>
+    <td width="50%"><img src=".github/assets/encryption-zh-CN.gif" alt="端到端加密小队"><br><b>端到端加密小队</b><br>密钥在你的设备上生成，服务器只转发密文。</td>
+  </tr>
+  <tr>
+    <td width="50%"><img src=".github/assets/packet-zh-CN.gif" alt="给小队发红包"><br><b>给小队发红包</b><br>在聊天里发 TABS，大家点「开」抢一份。</td>
+    <td width="50%"><img src=".github/assets/capture-zh-CN.gif" alt="截图发小队"><br><b>截图发小队</b><br>框选 K 线、画上标注，直接发进小队聊天。</td>
   </tr>
 </table>
 

@@ -2,6 +2,20 @@
 
 Each version matches a Chrome Web Store release. The GitHub release attaches the exact store package with its build provenance.
 
+## v0.3.3
+
+### What's new
+
+- **Red packet cards on one line** — the bottom bar of a red packet card stays on one line, and English names the two packet types Random and Equal.
+- **Open fits the seal** — on an English red packet the Open label is smaller, so it sits inside the gold seal with room to spare.
+- **Whole dates on payments in progress** — next to a long status such as Checking result, the time sits whole on the line under the recipient.
+
+### 更新内容
+
+- **红包卡片底栏保持一行** — 红包卡片底部信息排成一行；英文界面的两种红包分别叫 Random 和 Equal。
+- **「Open」放进红包封口** — 英文红包上的 Open 字号调小，完整落在金色圆形封口里。
+- **进行中的付款日期完整显示** — 状态较长（如“结果核对中”）时，时间排到收款方下面一行，完整显示。
+
 ## v0.3.2
 
 ### What's new

@@ -25,15 +25,19 @@
 
 <table>
   <tr>
-    <td colspan="2"><img src=".github/assets/sync-en.jpg" alt="See what your squad is watching"><br><b>See what your squad is watching</b> — the tokens your friends open, live in your side panel.</td>
+    <td colspan="2"><img src=".github/assets/sync-en.gif" alt="See what your squad is watching"><br><b>See what your squad is watching</b> — the tokens your friends have open, live in your side panel.</td>
   </tr>
   <tr>
-    <td width="50%"><img src=".github/assets/signal-en.jpg" alt="Signal on the chart"><br><b>Signal on the chart</b><br>Mark a spot and everyone on the page sees it.</td>
-    <td width="50%"><img src=".github/assets/danmaku-en.jpg" alt="Live comments on every token"><br><b>Live comments on every token</b><br>Everyone on the same token, talking on the page.</td>
+    <td width="50%"><img src=".github/assets/talk-en.gif" alt="Signal on the chart"><br><b>Signal on the chart</b><br>Drop signals and draw lines. Your squad sees them in real time.</td>
+    <td width="50%"><img src=".github/assets/people-en.gif" alt="Follow a friend"><br><b>Follow a friend</b><br>When they switch tokens, your tab follows.</td>
   </tr>
   <tr>
-    <td width="50%"><img src=".github/assets/packet-en.jpg" alt="Red packets for your squad"><br><b>Red packets for your squad</b><br>Send TABS in chat. Everyone grabs a share.</td>
-    <td width="50%"><img src=".github/assets/page-en.jpg" alt="Mark up any page"><br><b>Mark up any page</b><br>Sticky notes stay on the text. Captures take annotations.</td>
+    <td width="50%"><img src=".github/assets/danmaku-en.gif" alt="Live comments on every token"><br><b>Live comments on every token</b><br>Each token keeps its own comments, on every site you open it on.</td>
+    <td width="50%"><img src=".github/assets/encryption-en.gif" alt="End-to-end encrypted squads"><br><b>End-to-end encrypted squads</b><br>Keys are made on your device; the server only relays ciphertext.</td>
+  </tr>
+  <tr>
+    <td width="50%"><img src=".github/assets/packet-en.gif" alt="Red packets for your squad"><br><b>Red packets for your squad</b><br>Send TABS in chat. Everyone taps Open for a share.</td>
+    <td width="50%"><img src=".github/assets/capture-en.gif" alt="Capture the chart"><br><b>Capture the chart</b><br>Crop it, mark it up and send it straight to your squad chat.</td>
   </tr>
 </table>
 

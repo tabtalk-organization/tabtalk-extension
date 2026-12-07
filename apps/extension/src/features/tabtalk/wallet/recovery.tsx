@@ -121,7 +121,7 @@ function RecoveryCard({ c, item, busy, error, occupied, onAct }: { c: TabtalkCon
     : view.action === 'acknowledge' ? <Button size="sm" variant="surface" onClick={() => acknowledge(id)}>{t('extension.start.gotIt')}</Button>
     : <Button size="sm" variant="surface" leadingIcon={<RotateCcw size={14} />} disabled={!!busy} loading={busy === id} onClick={() => onAct(false)}>{t('extension.wallet.checkStatus')}</Button>;
   return <article className={s.op} data-tone={view.tone}>
-    <OperationHead c={c} kind={item.order.kind} amount={item.order.amount} line={`${t('extension.wallet.transferToAddress', { address: shortAddress(item.order.recipient) })} · ${shortDateTime(new Date(item.order.createdAt), locale)}`}
+    <OperationHead c={c} kind={item.order.kind} amount={item.order.amount} line={<span className={s.opMeta}><span>{t('extension.wallet.transferToAddress', { address: shortAddress(item.order.recipient) })}</span><span>{shortDateTime(new Date(item.order.createdAt), locale)}</span></span>}
       pill={<StatusPill tone={view.tone} icon={icon}>{t(`extension.wallet.${view.label}`)}</StatusPill>} />
     <p className={s.opLine}>{'rich' in view.line ? t.rich(`extension.wallet.${view.line.rich}`, rich) : t(`extension.wallet.${view.line.plain}`)}</p>
     {error && <p className={s.error} role="alert">{t('extension.wallet.recoveryUnavailable')}</p>}
